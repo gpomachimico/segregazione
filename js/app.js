@@ -1,6 +1,6 @@
 /* Verifica di segregazione del carico – interfaccia, impostazioni, report stampabile, uso offline */
 'use strict';
-const VERSIONE = '1.16-beta';
+const VERSIONE = '1.17-beta';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -63,7 +63,7 @@ function cgVoceHTML(it, n) {
   if (d.sg.includes('SG68')) h += `<label class="ck"><input type="checkbox" data-k="pf60" data-n="${n - 1}"${o.pf60 ? ' checked' : ''}> punto di infiammabilità ≤ 60 °C</label>`;
   if (/See/.test(d.r['4'] || '')) h += `<input type="text" data-k="sub" data-n="${n - 1}" value="${esc(o.sub || '')}" placeholder="rischi sussidiari (${esc(d.r['4'].replace(/^–\s*/, ''))})" style="width:12em">`;
   if (d.nos) h += `<input type="text" data-k="sgg" data-n="${n - 1}" value="${esc(o.sgg || '')}" placeholder="gruppo SGG dal documento di trasporto" style="width:15em">`;
-  h += `<button type="button" class="sec mini" data-k="scheda" data-n="${n - 1}">Scheda</button><button type="button" class="sec mini" data-k="via" data-n="${n - 1}">Togli</button></div>`;
+  h += `<button type="button" class="sec mini" data-k="via" data-n="${n - 1}">Togli</button></div>`;
   if (piuSussidiari(d)) h += `<div class="warn">Due o più rischi sussidiari (${esc(d.sub.join(', '))}): secondo 7.2.3.4 le prescrizioni sono quelle della colonna 16b; la tabella 7.2.4 si applica solo alla classe principale.<label class="ck"><input type="checkbox" data-k="subTab" data-n="${n - 1}"${o.subTab ? ' checked' : ''}> considera anche i rischi sussidiari nella tabella 7.2.4 (scelta oltre il testo del Codice, indicata nel report)</label></div>`;
   const VM = verificaModalita(d, nave);
   if (VM.length) h += VM.map(v => `<p class="${v.liv === 'errore' ? 'err' : 'warn'}">${v.liv === 'errore' ? 'Non ammesso' : 'Attenzione'}: ${esc(v.txt)} <span class="small">(${esc(v.par)})</span></p>`).join('');
@@ -237,6 +237,7 @@ function mostraCarico() {
   $('cgRis').innerHTML = caricoRisHTML();
   $('cgN').textContent = carico.length ? ` (${carico.length})` : '';
   salvaCarico();
+  if (typeof mostraSchede === 'function') mostraSchede();
 }
 function aggiungi(u, i = 0) {
   u = String(u || '').replace(/\D/g, '').padStart(4, '0');
@@ -300,7 +301,7 @@ $('cgRis').addEventListener('click', e => {
 $('cgLista').addEventListener('click', e => { const t = e.target; if (t.dataset.k === 'via') { carico.splice(+t.dataset.n, 1); mostraCarico(); } });
 
 // ---------- report stampabile ----------
-$('cgPrint').onclick = () => {
+$('cgPrint').onclick = async () => {
   if (carico.length < 2) { $('cgMsg').textContent = 'Aggiungere almeno due merci.'; return; }
   const s = leggiImpostazioni(), quando = new Date().toLocaleString('it-IT', { dateStyle: 'long', timeStyle: 'short' }), rif = $('cgRif').value.trim();
   let h = s.carta ? cartaHTML() : '';
@@ -308,6 +309,9 @@ $('cgPrint').onclick = () => {
   h += '<h3>Merci del carico</h3><table class="dati merci">' + carico.map((it, j) => { const d = cgDati(it); return `<tr><td>${j + 1}. ${esc(lab(d))}</td><td>${esc(d.nome)} – ${d.mhb ? 'materiale pericoloso solo alla rinfusa (MHB)' : 'classe ' + esc(d.cl)}${UNITA_TXT[d.unita] ? '; ' + UNITA_TXT[d.unita] : ''}${raggr && siglaNorm(d.o.sigla) ? '; unità ' + esc(siglaNorm(d.o.sigla)) : ''}${d.sub.length ? ', rischi sussidiari ' + esc(d.sub.join('/')) : ''}${d.pg && d.pg !== '–' ? ', GI ' + esc(d.pg) : ''}; 16b: ${esc(d.r['16b'] || '–')}${ems(d) ? '; EmS: ' + esc(ems(d)) : ''}${d.sgg.length && d.o.sgg ? '; gruppo dichiarato ' + esc(d.o.sgg) : ''}${it.lq ? '; quantità limitate' : ''}${it.eq ? '; quantità esenti' : ''}${piuSussidiari(d) && d.o.subTab ? '; tabella 7.2.4 applicata anche ai rischi sussidiari per scelta dell\'utente' : ''}${alimenti(d) ? '; alimenti: ' + esc(alimenti(d)) : ''}${verificaModalita(d, nave).map(v => `<br><b>${v.liv === 'errore' ? 'Non ammesso' : 'Attenzione'}</b>: ${esc(v.txt)} (${esc(v.par)})`).join('')}</td></tr>`; }).join('') + '</table>';
   h += `<table class="dati"><tr><td>Nave</td><td>${esc(NAVE_TIPO[nave.tipo])}${nave.tipo === 'chiuse' ? '; ' + esc(COPERT[nave.copert]) : ''}${['roro', 'generale'].includes(nave.tipo) ? '; ' + esc(PAX[nave.pax || 'carico']) : ''}${nave.vecchia ? '; costruita prima del 1/9/1984 (≥ 500 GT) o del 1/2/1992 (< 500 GT)' : ''}</td></tr></table>`;
   h += caricoRisHTML(true);
+  // schede delle merci selezionate nella sezione Schede merci, ognuna su una pagina nuova (v1.17)
+  const sch = typeof schedeStampaHTML === 'function' ? await schedeStampaHTML() : '';
+  if (sch) h += `<p class="nota">Seguono le schede delle merci: ${schedeDaStampare().map(v => 'UN ' + esc(v.u)).join(', ')}${schedeDaStampare().length < schedeCarico().length ? ` (escluse dalla stampa: ${schedeCarico().filter(v => escluse.has(v.k)).map(v => 'UN ' + esc(v.u)).join(', ')})` : ''}.</p>` + sch;
   h += `<p class="nota">Parere tecnico di supporto redatto con l'app Verifica di segregazione v${VERSIONE}: non è un atto amministrativo e non sostituisce la consultazione del testo ufficiale del Codice IMDG.</p>`;
   h += `<div class="firma"><div class="firmatario">${esc(s.nome)}</div><div>${esc(s.qualifica)}</div><div class="linea">Firma ____________________________</div></div>`;
   $('report').innerHTML = h; window.print();

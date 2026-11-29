@@ -17,10 +17,11 @@
   <div class="hrow">
     <div>
       <h1>Verifica di segregazione del carico</h1>
-      <p>v1.16-beta · IMDG Code 42-24, capitoli 7.2, 7.4, 7.5 e 7.6 · parere tecnico di supporto, non atto amministrativo<span id="netstato"></span></p>
+      <p>v1.17-beta · IMDG Code 42-24, capitoli 7.2, 7.4, 7.5 e 7.6 · parere tecnico di supporto, non atto amministrativo<span id="netstato"></span></p>
     </div>
     <button id="btnSet" class="icon" type="button" aria-label="Impostazioni">⚙</button>
   </div>
+  <div class="chips modi"><button class="chip on" id="mSegr" type="button">Segregazione</button><button class="chip" id="mSchede" type="button">Schede merci<span id="schN"></span></button></div>
 </header>
 <main>
 <section class="card hide" id="setbox">
@@ -32,6 +33,7 @@
   <button id="sSave" type="button">Salva</button>
 </section>
 
+<div id="vistaSegr">
 <section class="card">
   <h2>1 · Merci del carico<span id="cgN"></span></h2>
   <label for="cgU">Numero ONU o nome (in inglese, come nella DGL)</label>
@@ -48,12 +50,6 @@
   <button id="cgVuota" type="button" class="sec">Svuota il carico</button>
 </section>
 
-<section class="card hide" id="schedacard">
-  <div class="hrow"><h2 id="schedaTit">Scheda merce</h2><button id="schedaChiudi" class="icon" type="button" aria-label="Chiudi la scheda">✕</button></div>
-  <div id="schedabox"></div>
-  <button id="schedaPrint" type="button">Stampa / salva PDF della scheda</button>
-  <div class="row small"><label class="ck"><input type="checkbox" id="stImb"> stampa anche i testi delle istruzioni di imballaggio e cisterne</label><label class="ck"><input type="checkbox" id="stEms"> stampa anche i testi delle schede EmS</label></div>
-</section>
 
 <section class="card">
   <h2>2 · Nave</h2>
@@ -74,6 +70,16 @@
 </section>
 
 <p class="small piede">Dati: Dangerous Goods List e capitolo 7.2 del Codice IMDG, Emendamento 42-24 (Ris. MSC.556(108)), estratti dal testo ufficiale. Coperti: portacontainer (7.4), navi ro-ro (7.5), navi da carico generale (7.6). Rinfuse con rischi chimici: con merci imballate (7.6.3.5). Non coperti: segregazione fra rinfuse (Codice IMSBC), chiatte (7.7).</p>
+</div>
+<section class="card hide" id="vistaSchede">
+  <h2>Schede merci del carico</h2>
+  <p class="small">Una scheda per ogni voce della Dangerous Goods List presente nel carico. Le schede spuntate sono stampate in coda al report di segregazione, ognuna su una pagina nuova; togliere la spunta esclude la scheda dalla stampa, non la merce dalla segregazione.</p>
+  <div class="row"><button id="schTutte" type="button" class="sec mini">Seleziona tutte</button><button id="schNessuna" type="button" class="sec mini">Nessuna</button></div>
+  <div id="schedeLista"></div>
+  <div class="row small"><label class="ck"><input type="checkbox" id="stImb"> stampa anche i testi delle istruzioni di imballaggio e cisterne</label><label class="ck"><input type="checkbox" id="stEms"> stampa anche i testi delle schede EmS</label></div>
+  <p class="small" id="schMsg"></p>
+  <button id="schPrint" type="button">Stampa solo le schede</button>
+</section>
 </main>
 <div id="report"></div>
 <script>const DATA = {};</script>

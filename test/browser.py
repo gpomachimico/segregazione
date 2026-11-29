@@ -71,7 +71,8 @@ with sync_playwright() as p:
     print('avviso globale', pg.locator('#cgRis p.err').count() == 1)
     # v1.15: scheda merce
     pg.evaluate("localStorage.removeItem('carico')"); pg.goto('http://localhost:8766/index.html?u=1005,1993'); pg.wait_for_timeout(800); pg.evaluate('window.print=()=>{}')
-    pg.locator('button[data-k=scheda]').nth(0).click(); pg.wait_for_timeout(1500)
-    s = pg.text_content('#schedabox'); print('scheda', 'ERG 2024' in s and 'Schede EmS' in s and 'Tabella 1' in s)
-    pg.click('#schedaPrint'); print('stampa scheda', 'Scheda merce pericolosa – UN 1005' in pg.text_content('#report'))
+    pg.click('#mSchede'); pg.wait_for_timeout(200); pg.locator('#schedeLista details').nth(0).locator('summary').click(); pg.wait_for_timeout(1500)
+    s = pg.text_content('#schedeLista'); print('scheda', 'ERG 2024' in s and 'Schede EmS' in s and 'Tabella 1' in s)
+    pg.click('#schPrint'); print('stampa schede', 'Scheda merce – UN 1005' in pg.text_content('#report'))
+    pg.click('#mSegr')
     print('ERR', errs); b.close()

@@ -77,7 +77,15 @@ table.ems td:first-child{width:30%;font-weight:600}
 .imbsvg text.hl{fill:#c0392b;font-weight:bold}
 details.imbd{margin:3px 0}details.imbd>summary{cursor:pointer}
 #report{display:none}
+/* schede merci (v1.17) */
+.schv{border-top:1px solid var(--line);padding:6px 0}
+#vistaSchede label.ck{font-size:13px;display:inline-flex;gap:6px;align-items:center;margin:0 12px 0 0;color:var(--ink)}
+#vistaSchede input[type=checkbox]{width:18px;height:18px;flex:none}
+.schv details>summary{cursor:pointer;padding:4px 0}
+.modi{margin-top:8px}
 @media print{
+  #report .pagina{break-before:page}
+  #report h2.scht{font-size:13pt;margin:0 0 6pt;border-bottom:2px solid #000}
   html,body{background:#fff!important}
   header,main{display:none!important}
   #report{display:block;color:#000;font:10.5pt/1.4 Georgia,serif;padding:0}

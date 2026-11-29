@@ -3,7 +3,6 @@
 // js/imballaggi.js (4.1.4 e 4.2.5, caricato solo quando serve), js/onu.js (ERG 2024). Si apre con il pulsante "Scheda"
 // di ogni merce del carico e mostra la voce DGL scelta per quella merce.
 'use strict';
-let schedaAperta = null; // { u, i }
 function caricaScript(src) { return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error(src)); document.head.appendChild(s); }); }
 let ergPronto = null, emsPronto = null;
 const caricaERG = () => window.ONU_OK ? Promise.resolve() : (ergPronto = ergPronto || caricaScript('js/onu.js').then(() => { window.ONU_OK = true; }).catch(e => { ergPronto = null; throw e; }));
@@ -149,7 +148,7 @@ function imbHTML(u, righe, esc, perStampa) {
   }
   for (const [k, d] of voci) {
     const ap = imbAperti.has(u + '|' + k);
-    h += `<details class="imbd" data-k="${esc(k)}" data-u="${esc(u)}"${ap ? ' open' : ''}><summary><b>${esc(k)}</b> – ${esc(d)}</summary><div class="imbc">${ap && DATA.imb ? imbBlocco(k, u, disp) : ''}</div></details>`;
+    h += `<details class="imbd" data-k="${esc(k)}" data-u="${esc(u)}" data-i="${Math.max(0, (DATA.dgl[u] || []).indexOf(righe[0]))}"${ap ? ' open' : ''}><summary><b>${esc(k)}</b> – ${esc(d)}</summary><div class="imbc">${ap && DATA.imb ? imbBlocco(k, u, disp) : ''}</div></details>`;
   }
   return h;
 }
@@ -162,7 +161,7 @@ document.addEventListener('toggle', e => {
   if (box.innerHTML) return;
   box.innerHTML = '<p class="small">Caricamento del testo…</p>';
   caricaImb().then(() => {
-    const R = DATA.dgl[u] || [], r = schedaAperta && schedaAperta.u === u ? [R[schedaAperta.i]] : R;
+    const R = DATA.dgl[u] || [], r = R[+el.dataset.i || 0] ? [R[+el.dataset.i || 0]] : R;
     box.innerHTML = imbBlocco(k, u, [...new Set(r.flatMap(x => imbCodici(x).disp))]);
   }).catch(() => { box.innerHTML = '<div class="warn">Testi non disponibili senza rete: riprovare con la connessione.</div>'; });
 }, true);
@@ -239,32 +238,72 @@ function schedaHTML(u, iv, esc, perStampa = false) {
   h += ergHTML(u, esc, perStampa);
   return h;
 }
-function apriScheda(n) {
-  const it = carico[n]; if (!it || it.mhb) return;
-  schedaAperta = { u: it.u, i: it.i || 0 };
-  const card = $('schedacard'), box = $('schedabox');
-  $('schedaTit').textContent = `Scheda merce – UN ${it.u}`;
-  card.classList.remove('hide');
-  box.innerHTML = '<p class="small">Caricamento dei dati…</p>';
-  const u = it.u, i = it.i || 0;
-  Promise.allSettled([caricaEMS(), caricaERG()]).then(() => { if (schedaAperta && schedaAperta.u === u) box.innerHTML = schedaHTML(u, i, esc); });
-  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+// ---------- sezione "Schede merci": tutte le schede del carico, scelta di quelle da stampare (richiesta di Luca, 29/11/2026, v1.17) ----------
+let escluse = new Set();
+try { escluse = new Set(JSON.parse(localStorage.getItem('schedeEscluse') || '[]')); } catch (e) { }
+const salvaEscluse = () => { try { localStorage.setItem('schedeEscluse', JSON.stringify([...escluse])); } catch (e) { } };
+function schedeCarico() { // voci DGL del carico, una sola volta per voce, nell'ordine della lista
+  const V = [], visti = new Set();
+  carico.forEach((it, j) => { if (it.mhb || !DATA.dgl[it.u]) return; const k = it.u + '-' + (it.i || 0);
+    if (visti.has(k)) { V.find(v => v.k === k).n.push(j + 1); return; } visti.add(k); V.push({ k, u: it.u, i: it.i || 0, n: [j + 1] }); });
+  return V;
 }
-$('cgLista').addEventListener('click', e => { const t = e.target; if (t.dataset && t.dataset.k === 'scheda') apriScheda(+t.dataset.n); });
-$('schedaChiudi').onclick = () => { $('schedacard').classList.add('hide'); schedaAperta = null; };
-$('schedaPrint').onclick = async () => {
-  if (!schedaAperta) return;
+const schedeDaStampare = () => schedeCarico().filter(v => !escluse.has(v.k));
+function contaSchede() { // aggiorna solo il conteggio, senza chiudere le schede aperte
+  const V = schedeCarico(), sel = V.filter(v => !escluse.has(v.k)).length, nMhb = carico.filter(it => it.mhb).length, el = $('schedeConto');
+  if (el) el.textContent = `${sel === V.length ? 'Tutte le schede' : sel ? `${sel} schede su ${V.length}` : 'Nessuna scheda'} nel report.${nMhb ? ` Voci MHB (${nMhb}): nessuna scheda, non sono nella Dangerous Goods List.` : ''}`;
+}
+const titoloScheda = v => `UN ${v.u} – ${DATA.dgl[v.u][v.i]['2']}`;
+function mostraSchede() {
+  const V = schedeCarico(), box = $('schedeLista'), nMhb = carico.filter(it => it.mhb).length;
+  $('schN').textContent = V.length ? ` (${V.length})` : '';
+  if (!V.length) { box.innerHTML = '<p class="small">Nessuna merce della DGL nel carico: aggiungere le merci nella sezione Segregazione.</p>'; return; }
+  const sel = V.filter(v => !escluse.has(v.k)).length;
+  let h = `<p class="small" id="schedeConto">${sel === V.length ? 'Tutte le schede' : sel ? `${sel} schede su ${V.length}` : 'Nessuna scheda'} nel report.${nMhb ? ` Voci MHB (${nMhb}): nessuna scheda, non sono nella Dangerous Goods List.` : ''}</p>`;
+  h += V.map(v => `<div class="schv"><label class="ck"><input type="checkbox" data-s="${esc(v.k)}"${escluse.has(v.k) ? '' : ' checked'}> stampa nel report</label><details data-k="${esc(v.k)}"><summary><b>${esc(v.n.join(', '))}. UN ${esc(v.u)}</b> – ${esc(DATA.dgl[v.u][v.i]['2'].slice(0, 100))}${DATA.dgl[v.u].length > 1 ? ` <span class="small">(voce ${v.i + 1} di ${DATA.dgl[v.u].length})</span>` : ''}${v.n.length > 1 ? ' <span class="small">(stessa voce per più merci)</span>' : ''}</summary><div class="schc"></div></details></div>`).join('');
+  box.innerHTML = h;
+}
+// contenuto di una scheda solo quando si apre (EmS ed ERG caricati a richiesta)
+$('schedeLista').addEventListener('toggle', e => {
+  const el = e.target; if (el.tagName !== 'DETAILS' || !el.dataset.k || !el.open) return;
+  const c = el.querySelector('.schc'); if (c.innerHTML) return;
+  const [u, i] = el.dataset.k.split('-'); c.innerHTML = '<p class="small">Caricamento dei dati…</p>';
+  Promise.allSettled([caricaEMS(), caricaERG()]).then(() => { c.innerHTML = schedaHTML(u, +i, esc); });
+}, true);
+$('schedeLista').addEventListener('change', e => {
+  const k = e.target.dataset.s; if (!k) return;
+  if (e.target.checked) escluse.delete(k); else escluse.add(k); salvaEscluse(); contaSchede();
+});
+$('schTutte').onclick = () => { escluse.clear(); salvaEscluse(); mostraSchede(); };
+$('schNessuna').onclick = () => { schedeCarico().forEach(v => escluse.add(v.k)); salvaEscluse(); mostraSchede(); };
+// HTML delle schede per la stampa: ognuna su una pagina nuova
+async function schedeStampaHTML() {
+  const V = schedeDaStampare(); if (!V.length) return '';
   stampaTesti.imb = $('stImb').checked; stampaTesti.ems = $('stEms').checked;
   if (stampaTesti.imb) { try { await caricaImb(); } catch (e) { stampaTesti.imb = false; } }
   await Promise.allSettled([caricaEMS(), caricaERG()]);
-  const s = leggiImpostazioni(), quando = new Date().toLocaleString('it-IT', { dateStyle: 'long', timeStyle: 'short' }), { u, i } = schedaAperta;
-  let h = s.carta ? cartaHTML() : '';
-  h += `<div class="intest"><h1>Scheda merce pericolosa – UN ${esc(u)}</h1><table class="dati"><tr><td>Data di redazione</td><td>${esc(quando)}</td></tr><tr><td>Riferimenti</td><td>IMDG Code, Emendamento 42-24 (Ris. MSC.556(108)); guida EmS MSC.1/Circ.1588/Rev.4; ERG 2024</td></tr></table></div>`;
-  h += schedaHTML(u, i, esc, true);
-  h += `<p class="nota">Scheda di supporto tecnico redatta con l'app Verifica di segregazione v${VERSIONE}: non sostituisce il documento di trasporto né la consultazione del testo ufficiale del Codice IMDG; i testi delle disposizioni sono riportati nella lingua originale.</p>`;
-  h += `<div class="firma"><div class="firmatario">${esc(s.nome)}</div><div>${esc(s.qualifica)}</div><div class="linea">Firma ____________________________</div></div>`;
-  $('report').innerHTML = h;
+  const h = V.map(v => `<div class="pagina"><h2 class="scht">Scheda merce – ${esc(titoloScheda(v))}</h2>${schedaHTML(v.u, v.i, esc, true)}</div>`).join('');
   stampaTesti.imb = stampaTesti.ems = false;
-  window.print();
+  return h;
+}
+$('schPrint').onclick = async () => {
+  if (!schedeDaStampare().length) { $('schMsg').textContent = 'Nessuna scheda selezionata per la stampa.'; return; }
+  $('schMsg').textContent = '';
+  const s = leggiImpostazioni(), quando = new Date().toLocaleString('it-IT', { dateStyle: 'long', timeStyle: 'short' }), rif = $('cgRif').value.trim();
+  let h = s.carta ? cartaHTML() : '';
+  h += `<div class="intest"><h1>Schede delle merci pericolose del carico</h1><table class="dati"><tr><td>Data di redazione</td><td>${esc(quando)}</td></tr>${rif ? `<tr><td>Carico</td><td>${esc(rif)}</td></tr>` : ''}<tr><td>Schede</td><td>${schedeDaStampare().map(v => 'UN ' + esc(v.u)).join(', ')}</td></tr><tr><td>Riferimenti</td><td>IMDG Code, Emendamento 42-24 (Ris. MSC.556(108)); guida EmS MSC.1/Circ.1588/Rev.4; ERG 2024</td></tr></table></div>`;
+  h += (await schedeStampaHTML()).replace('<div class="pagina">', '<div>');
+  h += `<p class="nota">Schede di supporto tecnico redatte con l'app Verifica di segregazione v${VERSIONE}: non sostituiscono il documento di trasporto né la consultazione del testo ufficiale del Codice IMDG; i testi delle disposizioni sono riportati nella lingua originale.</p>`;
+  h += `<div class="firma"><div class="firmatario">${esc(s.nome)}</div><div>${esc(s.qualifica)}</div><div class="linea">Firma ____________________________</div></div>`;
+  $('report').innerHTML = h; window.print();
 };
+// scelta della vista: Segregazione o Schede merci (come nell'app aree di danno)
+function vista(v) {
+  $('mSegr').classList.toggle('on', v === 'segr'); $('mSchede').classList.toggle('on', v === 'schede');
+  $('vistaSegr').classList.toggle('hide', v !== 'segr'); $('vistaSchede').classList.toggle('hide', v !== 'schede');
+  if (v === 'schede') mostraSchede();
+  window.scrollTo(0, 0);
+}
+$('mSegr').onclick = () => vista('segr'); $('mSchede').onclick = () => vista('schede');
+mostraSchede();
 if (typeof module !== 'undefined') module.exports = { schedaHTML, ergHTML };
