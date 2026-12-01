@@ -83,8 +83,19 @@ details.imbd{margin:3px 0}details.imbd>summary{cursor:pointer}
 #vistaSchede input[type=checkbox]{width:18px;height:18px;flex:none}
 .schv details>summary{cursor:pointer;padding:4px 0}
 .modi{margin-top:8px}
+/* tabella DGL delle schede in stampa (v1.18) */
+table.dgl{width:100%;border-collapse:collapse;border:2.5px solid #3c3a52;font:10pt/1.35 Verdana,Geneva,sans-serif;color:#000}
+table.dgl td{border:2px solid #3c3a52!important;padding:4pt 5pt!important;vertical-align:middle;text-align:left}
+table.dgl td.c{text-align:center!important}
+table.dgl td.sost{color:#888;font-weight:bold}
+table.dgl sup{font-size:7pt}
+table.dgl .ec{color:#0000cc;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+table.dgl td.lab{font-size:9.5pt;vertical-align:middle}
+table.dgl td.etich svg{margin:2pt 4pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+p.dglref{font:8.5pt Verdana,Geneva,sans-serif;color:#333;margin:4pt 0 0}
 @media print{
   #report .pagina{break-before:page}
+  #report table.dgl{font-size:10pt;border:2.5px solid #3c3a52}
   #report h2.scht{font-size:13pt;margin:0 0 6pt;border-bottom:2px solid #000}
   html,body{background:#fff!important}
   header,main{display:none!important}

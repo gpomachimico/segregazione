@@ -17,7 +17,7 @@
   <div class="hrow">
     <div>
       <h1>Verifica di segregazione del carico</h1>
-      <p>v1.17-beta · IMDG Code 42-24, capitoli 7.2, 7.4, 7.5 e 7.6 · parere tecnico di supporto, non atto amministrativo<span id="netstato"></span></p>
+      <p>v1.18-beta · IMDG Code 42-24, capitoli 7.2, 7.4, 7.5 e 7.6 · parere tecnico di supporto, non atto amministrativo<span id="netstato"></span></p>
     </div>
     <button id="btnSet" class="icon" type="button" aria-label="Impostazioni">⚙</button>
   </div>
@@ -73,10 +73,11 @@
 </div>
 <section class="card hide" id="vistaSchede">
   <h2>Schede merci del carico</h2>
-  <p class="small">Una scheda per ogni voce della Dangerous Goods List presente nel carico. Le schede spuntate sono stampate in coda al report di segregazione, ognuna su una pagina nuova; togliere la spunta esclude la scheda dalla stampa, non la merce dalla segregazione.</p>
+  <p class="small">Una scheda per ogni voce della Dangerous Goods List presente nel carico. Le schede spuntate sono stampate in coda al report di segregazione, ognuna su una pagina nuova, oppure da sole con il pulsante in fondo; togliere la spunta esclude la scheda dalla stampa, non la merce dalla segregazione.</p>
   <div class="row"><button id="schTutte" type="button" class="sec mini">Seleziona tutte</button><button id="schNessuna" type="button" class="sec mini">Nessuna</button></div>
   <div id="schedeLista"></div>
-  <div class="row small"><label class="ck"><input type="checkbox" id="stImb"> stampa anche i testi delle istruzioni di imballaggio e cisterne</label><label class="ck"><input type="checkbox" id="stEms"> stampa anche i testi delle schede EmS</label></div>
+  <p class="small">In stampa ogni scheda è la sola tabella della voce DGL (formato del Codice, testo originale inglese), con il riferimento all'emendamento del Codice usato.</p>
+  <div class="row small"><label class="ck"><input type="checkbox" id="schCarta"> carta intestata</label><label class="ck"><input type="checkbox" id="schFirma"> firma</label></div>
   <p class="small" id="schMsg"></p>
   <button id="schPrint" type="button">Stampa solo le schede</button>
 </section>
@@ -86,6 +87,7 @@
 <script src="js/imdg.js"></script>
 <script src="js/regole.js"></script>
 <script src="js/app.js"></script>
+<script src="js/etichette.js"></script>
 <script src="js/scheda.js"></script>
 </body>
 </html>

@@ -73,6 +73,6 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.removeItem('carico')"); pg.goto('http://localhost:8766/index.html?u=1005,1993'); pg.wait_for_timeout(800); pg.evaluate('window.print=()=>{}')
     pg.click('#mSchede'); pg.wait_for_timeout(200); pg.locator('#schedeLista details').nth(0).locator('summary').click(); pg.wait_for_timeout(1500)
     s = pg.text_content('#schedeLista'); print('scheda', 'ERG 2024' in s and 'Schede EmS' in s and 'Tabella 1' in s)
-    pg.click('#schPrint'); print('stampa schede', 'Scheda merce – UN 1005' in pg.text_content('#report'))
+    pg.click('#schPrint'); print('stampa schede', 'PSN: AMMONIA, ANHYDROUS' in pg.text_content('#report') and 'Amendment 42-24' in pg.text_content('#report'))
     pg.click('#mSegr')
     print('ERR', errs); b.close()
