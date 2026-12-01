@@ -27,6 +27,11 @@ for (const u in DATA.dgl) DATA.dgl[u].forEach((r, i) => {
   const fp = C[9].replace(/^Flashpoint: ?/, '').replace(/ \(other values: see column 17\)$/, '');
   if (fp && !vv(r, '17').includes(fp)) err(`UN ${u}/${i + 1} flashpoint "${fp}" non presente nella colonna 17`);
   if (!/IMDG Code, Amendment 42-24 \(Resolution MSC\.556\(108\)\) – Dangerous Goods List/.test(txt(h))) err(`UN ${u}/${i + 1}: riferimento all'emendamento mancante`);
-  if (!/<svg/.test(C.length && h.split('class="etich"')[1] || '')) err(`UN ${u}/${i + 1}: nessuna etichetta`); else eti++;
+  const et = h.split('class="etich"')[1] || '';
+  if (!/<(svg|img)/.test(et)) err(`UN ${u}/${i + 1}: nessuna etichetta`); else eti++;
+  for (const m of et.matchAll(/(?:src|href)="(img\/etichette\/[^"]+)"/g)) if (!fs.existsSync(path.join(__dirname, '..', m[1]))) err(`UN ${u}/${i + 1}: immagine mancante ${m[1]}`);
+  // classe 1: divisione e gruppo di compatibilità scritti sull'etichetta
+  const c1 = String(r['3']).match(/^(1\.[1-6])([A-SN])$/);
+  if (c1 && !(et.includes(`>${c1[2]}</text>`) && (/^1\.[456]$/.test(c1[1]) || et.includes(`>${c1[1]}</text>`)))) err(`UN ${u}/${i + 1}: divisione o gruppo mancanti sull'etichetta`);
 });
 console.log(`schede di stampa: ${n} voci, ${eti} con etichette; errori: ${bad}`); process.exit(bad ? 1 : 0);
