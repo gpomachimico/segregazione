@@ -1,6 +1,6 @@
 // Etichette di pericolo e marchio di inquinante marino per la tabella di stampa delle schede (v1.18).
 // Disegni semplificati dei modelli del capitolo 5.2 (5.2.1.6.3, 5.2.2.2.2), ricavati dalle colonne 3 e 4 della DGL.
-// Varianti con simbolo, testo e numero bianchi per le etichette 2.1, 2.2, 3, 4.3 e 5.2 (5.2.2.2.1.3).
+// Varianti con simbolo, testo e numero bianchi: fondo interamente verde, rosso o blu (2.1, 2.2, 3, 4.3) e simbolo della 5.2 (5.2.2.2.1.6).
 const ETI_COL = { rosso: '#e0211b', verde: '#3fae3f', blu: '#1f5fbf', giallo: '#ffd21f', arancio: '#f39223', bianco: '#ffffff', nero: '#111111' };
 const SU = '50,3 97,50 3,50', GIU = '3,50 97,50 50,97';
 const etiSimb = {
@@ -52,17 +52,17 @@ function etichettaSVG(cl, bianco = false) {
   return `<svg class="eti" viewBox="0 0 100 100" width="104" height="104" role="img" aria-label="${cl === 'MP' ? 'Marine pollutant mark' : 'Label ' + cl}">${b}</svg>`;
 }
 const ETI_BIANCO = ['2.1', '2.2', '3', '4.3', '5.2'];
-const ETI_LITIO = ['3090', '3091', '3480', '3481', '3551', '3552']; // etichetta 9A (5.2.2.2.2)
 // etichette della voce: classe principale e rischi sussidiari (colonne 3 e 4), con le varianti nero/bianco; marchio MP se "P"
 function etichetteVoce(u, r) {
   const c3 = String(r['3'] || '').trim(), c4 = String(r['4'] || ''), L = [];
   const add = cl => { L.push(etichettaSVG(cl)); if (ETI_BIANCO.includes(cl)) L.push(etichettaSVG(cl, true)); };
   if (/^1\./.test(c3)) add(c3.replace(/\s+/g, ''));
   else if (c3 === '7') ['7-I', '7-II', '7-III'].forEach(add);
-  else if (c3 === '9' && ETI_LITIO.includes(u)) add('9A');
+  else if (c3 === '2') ['2.1', '2.2', '2.3'].forEach(cl => L.push(etichettaSVG(cl))); // aerosol e cartucce di gas: divisione secondo il contenuto (SP 63, SP 191)
+  else if (c3 === '9' && /\b384\b/.test(String(r['6'] || ''))) add('9A'); // disposizione speciale 384: modello n. 9A
   else add(c3);
   for (const s of c4.match(/(?<![\w.])[1-9](?:\.[1-6])?(?![\w.])/g) || []) add(s);
   if (/\bP\b/.test(c4)) L.push(etichettaSVG('MP'));
-  return L.filter(Boolean).join('');
+  return L.filter(Boolean).join('') + (c3 === '2' ? '<div class="etinota">Division according to the contents: see special provisions in column 6.</div>' : '') + (c3 === '7' ? '<div class="etinota">Category of the label according to 5.1.5.3.4.</div>' : '');
 }
 if (typeof module !== 'undefined') module.exports = { etichettaSVG, etichetteVoce };

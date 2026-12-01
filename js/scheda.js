@@ -241,20 +241,18 @@ function schedaHTML(u, iv, esc, perStampa = false) {
 // ---------- tabella di stampa della scheda, nel formato della voce DGL del Codice elettronico (richiesta di Luca, 01/12/2026, v1.18) ----------
 const IMDG_REF = 'IMDG Code, Amendment 42-24 (Resolution MSC.556(108))';
 // punto di infiammabilità dalla colonna 17 (la DGL non ha una colonna dedicata)
-function flashpoint(r) { // primo valore citato; se la colonna ne cita più di uno, rinvio alla colonna 17
-  const t = String(r['17'] || '').replace(/°/g, ' ').replace(/\s+/g, ' ');
-  const re = /flash[ -]?point(?: of [^:.]{1,40}:| ?:)?(?: [^:.\d]{1,40}:)? ?((?:below |above |about |approx\. |approximately |between )?[−\-–]? ?\d+(?:[.,]\d+)? ?C(?: (?:to|and) [−\-–]? ?\d+(?:[.,]\d+)? ?C)?(?: [co]\. ?c\.)?)/ig;
-  const M = [...t.matchAll(re)].map(m => m[1].replace(/[−\-–] ?(\d)/g, '−$1').replace(/(\d) ?C\b/g, '$1 °C').replace(/([co])\. ?c\./, '$1.c.'));
-  return M.length ? M[0] + (new Set(M).size > 1 ? ' (other values: see column 17)' : '') : '';
+function flashpoint(r) { // primo valore citato, come scritto nel Codice; se la colonna ne cita più di uno, rinvio alla colonna 17
+  const t = String(r['17'] || '');
+  const re = /[Ff]lash[ -]?points?(?: of [^:.]{1,40}:| for [^:]{1,40}:| of| ?:)?(?: [^:.\d]{1,40}:)?(?: (?=[A-Z0-9-]*[A-Z]{3})[A-Z0-9][A-Z0-9-]{2,30})? ?((?:below |above |about |approx\. |approximately |between )?[-−]?\d+(?:[.,]\d+)?(?: ?°C)?(?:(?: to | and |–)[-−]?\d+(?:[.,]\d+)?)? ?°C(?: [co]\.c\.)?(?: or (?:greater|above|more|less|below)(?! in regulation))?)(?!,? or less in regulation)/g;
+  const M = [...t.matchAll(re)].map(m => m[1]);
+  return M.length ? M[0] + (new Set(M).size > 1 || /[Ff]lash[ -]?points\b/.test(t) ? ' (other values: see column 17)' : '') : '';
 }
-// simbolo di grado fuori posto nell'estrazione dal PDF ("44 C", "° by skin"): riportato davanti a C dopo un numero
-const gradi = t => t.replace(/ ?°(?! ?C\b)/g, '').replace(/(\d) ?°? ?C\b/g, '$1 °C');
 function schedaTabellaHTML(u, iv) {
   const R = DATA.dgl[u] || [], r = R[iv || 0]; if (!r) return '';
   const v = k => { const x = String(r[k] || '').trim(); return !x || x === '–' ? '' : x; };
   const nul = '<b>-</b>', blu = t => t ? `<b>${esc(t).replace(/\b(?:[FS]-[A-Z]|SGG?\d+[a-z]?|SW\d+|H\d+|TP\d+|PP\d+|BK\d|[A-Z]{1,4}\d+[A-Z]?|\d+(?:\.\d)?[A-Z]?)\b|\([a-z]\)/g, x => `<span class="ec">${x}</span>`)}</b>` : nul;
   const nero = t => t ? `<b>${esc(t)}</b>` : nul, n = k => `<sup>(${k})</sup> `;
-  const cat = v('16a').replace(/^(Category \S+)\s*/, '$1, ').replace(/,\s*$/, '').replace(/ (?=(SW|H)\d)/g, ', ').replace(/,\s*,/g, ',');
+  const cat = v('16a').replace(/^(Category \S+)\s*/, '$1, ').replace(/,\s*$/, '').replace(/ (?=(SW|H)\d)/g, ', ').replace(/,\s*,/g, ',').replace(/^–,\s*/, '– ');
   const segr = v('16b').split(/\s+/).filter(Boolean).join(', ');
   const fp = flashpoint(r), imb = (k, x) => `${n(k)}${x ? blu(x) : (k === 10 ? '' : nul)}`;
   return `<table class="dgl">
@@ -269,9 +267,9 @@ function schedaTabellaHTML(u, iv) {
   <tr><td>IBCs</td><td>${imb(10, v('10'))}</td><td>${imb(11, v('11'))}</td></tr>
   <tr><td>Tanks</td><td>${imb(13, v('13'))}</td><td>${imb(14, v('14'))}</td></tr>
   <tr><td colspan="2" class="c">${n('16a')}Stowage and Handling</td><td class="c">${n('16b')}Segregation</td></tr>
-  <tr><td colspan="2">${cat ? `<b><span class="ec">${esc(cat.split(',')[0])}</span></b>${cat.includes(',') ? ', ' + blu(cat.slice(cat.indexOf(',') + 1).trim()) : ''}` : nul}</td><td>${blu(segr)}</td></tr>
+  <tr><td colspan="2">${!cat ? nul : /^Category/.test(cat) ? `<b><span class="ec">${esc(cat.split(',')[0])}</span></b>${cat.includes(',') ? ', ' + blu(cat.slice(cat.indexOf(',') + 1).trim()) : ''}` : blu(cat)}</td><td>${blu(segr)}</td></tr>
   <tr><td colspan="3" class="c">${n(17)}Properties and Observations</td></tr>
-  <tr><td colspan="3"><b>${v('17') ? esc(gradi(v('17'))).replace(/\n/g, '<br>') : '-'}</b></td></tr>
+  <tr><td colspan="3"><b>${v('17') ? esc(v('17')).replace(/\n/g, '<br>') : '-'}</b></td></tr>
   <tr><td class="lab">Labels/Marks/Signs:<br><br>For further information on the use of labels, marks and signs, see <b class="ec">part 5</b> of the IMDG Code.</td><td colspan="2" class="etich">${etichetteVoce(u, r)}</td></tr>
   </table>
   <p class="dglref">${esc(IMDG_REF)} – Dangerous Goods List${R.length > 1 ? `, entry ${(iv || 0) + 1} of ${R.length} for UN ${esc(u)}` : ''}.</p>`;

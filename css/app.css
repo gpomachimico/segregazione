@@ -92,6 +92,7 @@ table.dgl sup{font-size:7pt}
 table.dgl .ec{color:#0000cc;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 table.dgl td.lab{font-size:9.5pt;vertical-align:middle}
 table.dgl td.etich svg{margin:2pt 4pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+table.dgl .etinota{font-size:8pt;color:#333}
 p.dglref{font:8.5pt Verdana,Geneva,sans-serif;color:#333;margin:4pt 0 0}
 @media print{
   #report .pagina{break-before:page}
