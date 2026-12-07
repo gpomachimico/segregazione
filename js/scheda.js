@@ -323,8 +323,7 @@ $('schPrint').onclick = async () => {
   const s = leggiImpostazioni(), carta = $('schCarta').checked, firma = $('schFirma').checked;
   const fir = firma ? `<div class="firma"><div class="firmatario">${esc(s.nome)}</div><div>${esc(s.qualifica)}</div><div class="linea">Firma ____________________________</div></div>` : '';
   const V = schedeDaStampare();
-  $('report').innerHTML = V.map((v, k) => `<div class="${k ? 'pagina' : ''}">${carta ? cartaHTML() : ''}${schedaTabellaHTML(v.u, v.i)}${fir}</div>`).join('');
-  window.print();
+  stampaReport(V.map((v, k) => `<div class="${k ? 'pagina' : ''}">${carta ? cartaHTML() : ''}${schedaTabellaHTML(v.u, v.i)}${fir}</div>`).join(''));
 };
 // scelta della vista: Segregazione o Schede merci (come nell'app aree di danno)
 function vista(v) {

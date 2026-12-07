@@ -2,7 +2,7 @@
    - installazione: i file dell'app si scaricano dal server ignorando la cache HTTP del browser (cache: 'reload'),
      così una nuova versione non mescola file vecchi e nuovi;
    - uso: prima la rete (al massimo 4 s), poi la copia salvata; senza rete l'app funziona con i file salvati. */
-const VERSIONE = 'segregazione-1.19-beta-1';
+const VERSIONE = 'segregazione-1.20-beta-1';
 const APP = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/imdg.js', 'js/regole.js', 'js/app.js', 'js/etichette.js', 'img/etichette/1.4.png', 'img/etichette/1.5.png', 'img/etichette/1.6.png', 'img/etichette/1.png', 'img/etichette/2.1.png', 'img/etichette/2.1b.png', 'img/etichette/2.2.png', 'img/etichette/2.2b.png', 'img/etichette/2.3.png', 'img/etichette/3.png', 'img/etichette/3b.png', 'img/etichette/4.1.png', 'img/etichette/4.2.png', 'img/etichette/4.3.png', 'img/etichette/4.3b.png', 'img/etichette/5.1.png', 'img/etichette/5.2.png', 'img/etichette/5.2b.png', 'img/etichette/6.1.png', 'img/etichette/6.2.png', 'img/etichette/7A.png', 'img/etichette/7B.png', 'img/etichette/7C.png', 'img/etichette/7E.png', 'img/etichette/8.png', 'img/etichette/9.png', 'img/etichette/9A.png', 'img/etichette/MP.png', 'js/scheda.js', 'js/ems.js', 'js/onu.js', 'js/imballaggi.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png', 'img/logo-scp.jpg'];
 self.addEventListener('install', e => {

@@ -1,6 +1,12 @@
 /* Verifica di segregazione del carico – interfaccia, impostazioni, report stampabile, uso offline */
 'use strict';
-const VERSIONE = '1.19-beta';
+const VERSIONE = '1.20-beta';
+// stampa senza intestazione e piè di pagina del browser (data, titolo, indirizzo): margini di pagina a zero (@page) e
+// margini ricreati da righe vuote di tabella che il browser ripete su ogni pagina (richiesta di Luca, 07/12/2026, v1.20)
+function stampaReport(h) {
+  $('report').innerHTML = `<table class="pp"><thead><tr><td><div class="ppm"></div></td></tr></thead><tbody><tr><td>${h}</td></tr></tbody><tfoot><tr><td><div class="ppm"></div></td></tr></tfoot></table>`;
+  window.print();
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -314,7 +320,7 @@ $('cgPrint').onclick = async () => {
   if (sch) h += `<p class="nota">Seguono le schede delle merci: ${schedeDaStampare().map(v => 'UN ' + esc(v.u)).join(', ')}${schedeDaStampare().length < schedeCarico().length ? ` (escluse dalla stampa: ${schedeCarico().filter(v => escluse.has(v.k)).map(v => 'UN ' + esc(v.u)).join(', ')})` : ''}.</p>` + sch;
   h += `<p class="nota">Parere tecnico di supporto redatto con l'app Verifica di segregazione v${VERSIONE}: non è un atto amministrativo e non sostituisce la consultazione del testo ufficiale del Codice IMDG.</p>`;
   h += `<div class="firma"><div class="firmatario">${esc(s.nome)}</div><div>${esc(s.qualifica)}</div><div class="linea">Firma ____________________________</div></div>`;
-  $('report').innerHTML = h; window.print();
+  stampaReport(h);
 };
 
 // ---------- avvio ----------

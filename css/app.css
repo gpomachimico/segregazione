@@ -132,5 +132,9 @@ p.dglref{font:8.5pt Verdana,Geneva,sans-serif;color:#333;margin:4pt 0 0}
   #report h4{font-size:10.5pt;margin:8pt 0 3pt}
   .emsSc,p.emsQ,.imbsvg text.hl{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .imbw{overflow:visible;border:0}.imbsvg{width:100%;max-width:100%}
-  @page{size:A4;margin:15mm}
+  @page{size:A4;margin:0}
+  #report{padding:0 15mm!important}
+  #report table.pp{width:100%;border-collapse:collapse;font:inherit}
+  #report table.pp>*>tr>td{border:0!important;padding:0!important;vertical-align:top}
+  #report .ppm{height:15mm}
 }
