@@ -36,7 +36,7 @@ ok(S.righe[2].transito && S.col[2].transito, 'transito in verde nella tabella');
 ok(d.cond.TRANSITO && d.cond.CLASSE9 && !d.cond.CAUTELATIVA, 'condizioni');
 ok(d.campi.RICHIESTE === 'alla vs. richiesta del 03/03/2026' && d.campi.PERVENUTA === 'pervenutami' && d.campi.DATA_IMBARCO.t === '05/03/2026' && !d.campi.DATA_IMBARCO.giallo && d.campi.DATA_CERTIFICATO === '04 marzo 2026', 'campi: ' + JSON.stringify(d.campi));
 ok(r.nomeFile === 'Attestazione_pericolosita_GRENDI_STAR_05-03-2026.docx', 'nome del file: ' + r.nomeFile);
-if (process.argv[2]) ok(d.merci[0].celle[0][0].t === 'CARICHE DI LANCIO PER CANNONE', 'nome italiano: ' + d.merci[0].celle[0][0].t);
+if (process.argv[2]) ok(d.merci[0].celle[0][0].t === 'Cariche di lancio per cannone', 'nome italiano: ' + d.merci[0].celle[0][0].t);
 // più richieste, ETA ≠ ETD, pile al litio con classe 1, unità mista, dato dell'agenzia diverso
 const r2 = CD.prepara({ carico: [it('0242', 'A1', '10', '1'), it('3480', 'B2', '5', '1'), it('1263', 'XA316NN', '1', '1'), it('1760', 'XA316NN', '1', '1', { ag: { massa: '1', colli: '1', pg: 'III' } }), it('1789', 'C3', '1', '1')],
   raggr: true, intest: { nave: 'X', richieste: ['26/08/2026', '28/08/2026'], eta: '30/08/2026', etd: '31/08/2026' }, scelta: 'etd' }, R, null);
@@ -52,5 +52,18 @@ const n = d2.segregazione.righe.length; let sim = true;
 for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const x = d2.segregazione.righe[a].val[b], y = d2.segregazione.righe[b].val[a]; if ((x.t || x) !== (y.t || y)) sim = false; }
 ok(sim, 'tabella simmetrica');
 ok(d2.segregazione.righe.every(x => x.t.length === 2), 'etichette delle righe su due righe');
+// descrizioni brevi e sigle su una riga (certificato approvato del 10/02/2026)
+const B = CD.breve;
+ok(B('ESOLITE (ESOTOLO) secca o umidificata con meno del 15% (massa) d\'acqua') === 'Esolite (esotolo)', 'breve: ' + B('ESOLITE (ESOTOLO) secca o umidificata'));
+ok(B('MOTORI PER RAZZI') === 'Motori per razzi' && B('CARTUCCE PER ARMI con carica di scoppio') === 'Cartucce per armi', 'breve: motori, cartucce');
+ok(B("MATERIA PERICOLOSA PER L'AMBIENTE, LIQUIDA, N.A.S.") === "Materia pericolosa per l'ambiente, liquida, N.A.S.", 'breve con N.A.S.: ' + B("MATERIA PERICOLOSA PER L'AMBIENTE, LIQUIDA, N.A.S."));
+ok((CD.siglaRiga('GM845XJ - XA502HZ').t || CD.siglaRiga('GM845XJ - XA502HZ')) === 'u.t.m.\u00a0GM845XJ-XA502HZ', 'sigla su una riga: ' + CD.siglaRiga('GM845XJ - XA502HZ'));
+ok(CD.siglaRiga('AD24286 - SRTU210227/0').sz < 18, 'sigla lunga: carattere ridotto');
+const r3 = CD.prepara({ carico: [it('0118', 'DST28925 - OV39GD', '12900.0', '516'), it('2014', 'AF72590', '0.01', '1', { ag: { massa: '0.01', colli: '1', vuoto: true, rifiuto: true } })], raggr: true, intest: { nave: 'GRENDI STAR', richieste: ['09/02/2026'], etd: '11/02/2026 18:00' } }, R, null);
+const c0 = r3.dati.merci[0].celle[0].map(x => x.t || x), cv = r3.dati.merci[1].celle[0].map(x => x.t || x);
+ok(c0.includes('Kg 12900 pz 516') && c0.includes('u.t.m.\u00a0DST28925-OV39GD'), 'massa senza .0 e sigla compatta: ' + c0.join(' | '));
+ok(cv[0] === 'Vuoto non ripulito' && !cv.some(x => /^Kg/.test(x)) && r3.dati.merci[1].celle[3][0].t === '“Empty uncleaned packagings or units”', 'vuoto non ripulito senza quantità: ' + cv.join(' | '));
+ok(r3.riepilogo.segnalazioni.some(s => /WASTE/.test(s)), 'WASTE della lista segnalato, rifiuto non spuntato');
+ok(!r3.dati.legenda.includes(''), 'legenda senza righe vuote');
 console.log(bad ? `${bad} errori` : 'cert_dati: nessun errore');
 process.exit(bad ? 1 : 0);

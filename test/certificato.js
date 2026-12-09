@@ -44,7 +44,7 @@ const dati = {
     'merce pericolosa in transito e da imbarcare il giorno 05/03/2026 sulla M/N “GRENDI STAR”', 'Cariche di lancio per cannone', 'CER 18.01.03*', 'SG49 – Stivare',
     'Nessuna particolare restrizione con le merci di classe 9.', 'Cagliari, 04 marzo 2026']) ok(t.includes(s), 'manca: ' + s);
   ok(!/\{\{/.test(t), 'segnaposto rimasti');
-  ok((r.xml.match(/<w:tr[ >]/g) || []).length === 1 + 6 + 4, 'righe delle tabelle: ' + (r.xml.match(/<w:tr[ >]/g) || []).length);
+  ok((r.xml.match(/<w:tr[ >]/g) || []).length === 1 + 6 + 4 + 1, 'righe delle tabelle (merci, segregazione, legenda): ' + (r.xml.match(/<w:tr[ >]/g) || []).length);
   ok((r.xml.match(/w:val="00B050"/g) || []).length > 10, 'transito in verde');
   // senza transito né classe 9: tolti la riga "*Merce in transito", "in transito " e la frase della classe 9; data in giallo
   const r2 = C.componi(xml, { ...dati, cond: {}, campi: { ...dati.campi, DATA_IMBARCO: { t: '05/03/2026', giallo: true } } }, { DOMParser, XMLSerializer });

@@ -22,6 +22,7 @@ with sync_playwright() as p:
     pg.set_input_files('#ceModello', modello); pg.wait_for_timeout(600); print(pg.inner_text('#ceMsg'))
     print('righe del certificato', pg.locator('#ceRighe .ceR').count())
     # rifiuto con CER e nome modificato
+    rif = pg.locator('#ceRighe input[data-rif]').last; rif.check(); rif.dispatch_event('change'); pg.wait_for_timeout(300)  # rifiuto indicato da Luca (v1.25: non più preselezionato)
     cer = pg.locator('#ceRighe input[data-cer]')
     if cer.count(): cer.first.fill('16.05.04*'); cer.first.dispatch_event('change'); pg.wait_for_timeout(300)
     nm = pg.locator('#ceRighe input[data-nome]').first; nm.fill('Esplosivo di prova'); nm.dispatch_event('change'); pg.wait_for_timeout(300)

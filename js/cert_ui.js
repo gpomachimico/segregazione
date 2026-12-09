@@ -88,8 +88,7 @@
     nave.tipo = 'roro'; $('nvTipo').value = 'roro'; $('nvTipo').dispatchEvent(new Event('change'));
     const I = LISTE.intestazione(liste);
     ls('certIntest', { nave: I.nave, eta: I.eta, etd: I.etd, richieste: I.richieste, id: I.id, liste: liste.map(l => l.file) });
-    const ex = {}; for (const it of carico) if (it.ag.rifiuto) ex[CERT_DATI.chiaveRiga(it)] = { rifiuto: true, cer: '' };
-    ls('certExtra', ex);
+    ls('certExtra', {}); // rifiuti e CER li indica Luca dopo la verifica (anche se la lista riporta “WASTE”)
     mostraCarico(); vista('cert');
   };
 
@@ -150,9 +149,9 @@
     ultimo = prepara();
     const ex = ls('certExtra') || {};
     $('ceRighe').innerHTML = ultimo.chiavi.map(c => {
-      const n = TESTI_IT.nome(c.u, c.i), e = ex[c.chiave] || {}, orig = TESTI_IT.originale(`nome:${c.u}/${c.i}`);
+      const n = TESTI_IT.nome(c.u, c.i), e = ex[c.chiave] || {}, orig = TESTI_IT.originale(`nome:${c.u}/${c.i}`), vis = n.da === 'modifica' ? n.testo : CERT_DATI.breve(n.testo || '');
       return `<div class="ceR${c.transito ? ' tr' : ''}"><b>UN ${esc(c.u)}</b>${DATA.dgl[c.u].length > 1 ? ` (voce ${c.i + 1})` : ''}${c.transito ? ' – in transito' : ''}${c.vuoto ? ' – vuoto non ripulito' : ''}
-        <input type="text" data-nome="${c.u}/${c.i}" value="${esc(n.testo || '')}" placeholder="${esc(DATA.dgl[c.u][c.i]['2'])}">${n.da === 'modifica' && orig ? `<div class="small">Codice: ${esc(orig)}</div>` : ''}
+        <input type="text" data-nome="${c.u}/${c.i}" value="${esc(vis)}" placeholder="${esc(DATA.dgl[c.u][c.i]['2'])}">${orig ? `<div class="small">Codice: ${esc(orig)}</div>` : ''}
         <label class="ck"><input type="checkbox" data-rif="${esc(c.chiave)}"${e.rifiuto ? ' checked' : ''}> rifiuto</label>${e.rifiuto ? `<input type="text" data-cer="${esc(c.chiave)}" value="${esc(e.cer || '')}" placeholder="codice CER, es. 17.05.03*" style="width:14em">` : ''}</div>`;
     }).join('');
     const r = ultimo.riepilogo;
@@ -160,7 +159,7 @@
   }
   $('ceRighe').addEventListener('change', e => {
     const t = e.target, ex = ls('certExtra') || {};
-    if (t.dataset.nome) { const [u, i] = t.dataset.nome.split('/'); const orig = TESTI_IT.originale(`nome:${u}/${i}`); TESTI_IT.modifica(`nome:${u}/${i}`, t.value.trim() && t.value.trim() !== orig ? t.value.trim() : null); }
+    if (t.dataset.nome) { const [u, i] = t.dataset.nome.split('/'); const orig = TESTI_IT.originale(`nome:${u}/${i}`); TESTI_IT.modifica(`nome:${u}/${i}`, t.value.trim() && t.value.trim() !== orig && t.value.trim() !== CERT_DATI.breve(orig || '') ? t.value.trim() : null); }
     if (t.dataset.rif) { ex[t.dataset.rif] = Object.assign(ex[t.dataset.rif] || {}, { rifiuto: t.checked }); ls('certExtra', ex); }
     if (t.dataset.cer) { ex[t.dataset.cer] = Object.assign(ex[t.dataset.cer] || {}, { cer: t.value.trim() }); ls('certExtra', ex); }
     aggiornaCert();

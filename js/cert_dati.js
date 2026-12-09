@@ -18,6 +18,19 @@ const CERT_DATI = (() => {
   const numUn = c => +String(c).replace(/\D/g, '');
   const ordCod = c => [{ SW: 0, H: 1, SG: 2, SGG: 3 }[c.match(/^[A-Z]+/)[0]], numUn(c)];
   const chiaveRiga = it => `${it.u}/${it.i || 0}${it.transito ? '/T' : ''}${it.ag && it.ag.vuoto ? '/V' : ''}`;
+  // descrizione breve (come nei certificati dello Studio, es. “Esolite”, “Motori per razzi”): la parte iniziale in maiuscolo del
+  // nome italiano della DGL, con la sola iniziale maiuscola; restano maiuscole le sigle puntate (N.A.S.). Sostituibile voce per voce.
+  function breve(nome) {
+    const W = String(nome || '').split(/\s+/), K = [];
+    for (const w of W) { if (/[a-zà-ù]/.test(w)) break; K.push(w); }
+    let s = (K.length ? K : W).join(' ').replace(/[\s,;(]+$/, '');
+    if ((s.match(/\(/g) || []).length > (s.match(/\)/g) || []).length) s = s.replace(/\s*\([^)]*$/, '');
+    s = s.split(' ').map(w => /^([A-Z]\.){2,}$/.test(w) ? w : w.toLowerCase()).join(' ');
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  // sigla dell'unità su una riga: senza spazi attorno a trattini e barre (es. “GM845XJ-XA502HZ”); carattere ridotto se lunga
+  const siglaRiga = sg => { const t = 'u.t.m.\u00a0' + String(sg).trim().replace(/\s*([-\/])\s*/g, '$1').replace(/\s+/g, '\u00a0'); return t.length > 21 ? { t, sz: Math.max(13, Math.floor(18 * 21 / t.length)) } : t; };
+  const numero = v => String(v || '').trim().replace(/^(\d+)[.,]0+$/, '$1'); // 593.0 → 593
   const classeEt = d => d.cl + (d.sub.length ? ` (${d.sub.join('/')})` : '');
 
   // colonna Stivaggio: categoria, codici SW e H (16a), poi SG e SGG (16b), nell'ordine della DGL
@@ -44,17 +57,18 @@ const CERT_DATI = (() => {
     for (const [chiave, g] of ordinate) {
       const { it, d } = g, r = d.r, ag = it.ag || {}, ex = extra[chiave] || {}, vuotoNR = !!ag.vuoto;
       const nm = T ? T.nome(it.u, it.i || 0) : { testo: null };
-      const desc = nm.testo || r['2'];
+      const desc = nm.testo ? (nm.da === 'modifica' ? nm.testo : breve(nm.testo)) : r['2'];
       if (!nm.testo) S.push(`UN ${it.u}: nome italiano non disponibile (testi italiani non caricati): usato il nome inglese`);
       const c1 = [];
       if (ex.rifiuto) { c1.push({ t: 'RIFIUTI', b: true }); if (ex.cer) c1.push({ t: 'CER ' + ex.cer, b: true }); else daCompletare.push(`UN ${it.u}: codice CER del rifiuto`); }
       if (vuotoNR) c1.push({ t: 'Vuoto non ripulito', b: true }, { t: 'ex ' + desc, b: true }); else c1.push({ t: desc, b: true });
+      if (!ex.rifiuto && g.unita.some(x => x.it.ag && x.it.ag.rifiuto)) S.push(`UN ${it.u}: la lista dell'agenzia indica “WASTE”: verificare se è un rifiuto (casella “rifiuto” e codice CER)`);
       for (const { it: x } of g.unita) {
         const a = x.ag || {}, q = [];
-        if (a.massa) q.push(`Kg ${a.massa}`); if (a.volume) q.push(`L ${a.volume}`); if (a.colli) q.push(`pz ${a.colli}`);
-        if (q.length) c1.push(q.join(' '));
+        if (a.massa) q.push(`Kg ${numero(a.massa)}`); if (a.volume) q.push(`L ${numero(a.volume)}`); if (a.colli) q.push(`pz ${numero(a.colli)}`);
+        if (q.length && !a.vuoto) c1.push(q.join(' ')); // vuoti non ripuliti: quantità non riportata, come nei certificati dello Studio
         const sg = x.opz && x.opz.sigla;
-        if (sg) c1.push('u.t.m. ' + sg); else if (x.ag) c1.push(giallo('u.t.m. ?', `UN ${x.u}: sigla dell'unità di trasporto mancante`));
+        if (sg) c1.push(siglaRiga(sg)); else if (x.ag) c1.push(giallo('u.t.m. ?', `UN ${x.u}: sigla dell'unità di trasporto mancante`));
         for (const m of a.segn || []) S.push(`UN ${x.u}${sg ? ' (' + sg + ')' : ''}: ${m}`);
       }
       // colonne dalla DGL; dove l'agenzia indica un dato diverso si riporta il dato dell'agenzia in giallo (§ 4)
@@ -62,7 +76,7 @@ const CERT_DATI = (() => {
       const psn = r['2'], subD = (r['4'] || '').replace(/\bP\b/g, '').replace(/See\s+\S+/g, '').replace(/^\s*–\s*$/, '').trim();
       const c4 = [];
       if (ex.rifiuto) c4.push({ t: 'WASTE UN' + it.u, b: true });
-      if (vuotoNR) c4.push({ t: 'Empty uncleaned packagings or units', b: true });
+      if (vuotoNR) c4.push({ t: '“Empty uncleaned packagings or units”', b: true });
       const pa = diff(ag.psn, psn, 'nome di spedizione'); c4.push(typeof pa === 'string' ? { t: pa, b: true } : Object.assign(pa, { b: true }));
       const st = stivaggio(r); st.filter(c => /^(SW|H|SGG|SG)\d+$/.test(c)).forEach(c => codici.add(c));
       merci.push({ transito: !!it.transito, celle: [c1, [it.u], [diff(ag.classe, r['3'], 'classe')], c4, [R.ems(d)], st.map(t => ({ t, i: true })),
@@ -74,7 +88,6 @@ const CERT_DATI = (() => {
     let prec = null;
     for (const c of [...codici].sort((a, b) => { const x = ordCod(a), y = ordCod(b); return x[0] - y[0] || x[1] - y[1]; })) {
       const tipo = c.match(/^[A-Z]+/)[0];
-      if (prec && prec !== tipo) legenda.push('');
       prec = tipo;
       const v = T ? T.codice(c) : { testo: null };
       if (v.testo) legenda.push(`${c} – ${v.testo}`);
@@ -162,6 +175,6 @@ const CERT_DATI = (() => {
     const nomeFile = `Attestazione_pericolosita_${String(intest.nave || 'NAVE').trim().replace(/[^\w]+/g, '_')}_${dImF}.docx`;
     return { dati, riepilogo: { segnalazioni: [...new Set(S)], coppie: [...new Set(coppieR)], scelte: [...new Set(scelte)], daCompletare: [...new Set(daCompletare)] }, nomeFile, gruppi: G.length, chiavi: ordinate.map(([c, g]) => ({ chiave: c, u: g.it.u, i: g.it.i || 0, transito: !!g.it.transito, vuoto: !!(g.it.ag && g.it.ag.vuoto) })) };
   }
-  return { prepara, stivaggio, chiaveRiga, LITIO, dataIt };
+  return { prepara, stivaggio, chiaveRiga, LITIO, dataIt, breve, siglaRiga };
 })();
 if (typeof module !== 'undefined') module.exports = CERT_DATI;

@@ -54,6 +54,7 @@ const CERTIFICATO = (() => {
       if (v.i !== undefined) { prop(r, 'i', v.i ? undefined : null); prop(r, 'iCs', v.i ? undefined : null); }
       if (colore) prop(r, 'color', colore);
       if (v.giallo) prop(r, 'highlight', 'yellow');
+      if (v.sz) { prop(r, 'sz', String(v.sz)); prop(r, 'szCs', String(v.sz)); }
     }
     // paragrafo prototipo con un run {{X}}: una copia per riga, poi il prototipo si toglie
     function righe(p, segno, lista, colore) {
@@ -97,9 +98,11 @@ const CERTIFICATO = (() => {
       }
       proto.parentNode.removeChild(proto);
     } else errori.push('modello senza la riga {{C1}} della tabella merci');
-    // 4. legenda
-    const lg = conT(doc, '{{LEGENDA}}')[0];
-    if (lg) righe(su(lg, 'p'), '{{LEGENDA}}', dati.legenda || [], null);
+    // 4. legenda: in un paragrafo {{LEGENDA}} oppure su due colonne {{LEGENDA1}} / {{LEGENDA2}} (prima colonna con la metà arrotondata per eccesso)
+    const lg = conT(doc, '{{LEGENDA}}')[0], l1 = conT(doc, '{{LEGENDA1}}')[0], l2 = conT(doc, '{{LEGENDA2}}')[0];
+    const LG = (dati.legenda || []).filter(x => (x && x.t !== undefined ? x.t : x) !== '');
+    if (l1 && l2) { const h = Math.ceil(LG.length / 2); righe(su(l1, 'p'), '{{LEGENDA1}}', LG.slice(0, h), null); righe(su(l2, 'p'), '{{LEGENDA2}}', LG.slice(h), null); }
+    else if (lg) righe(su(lg, 'p'), '{{LEGENDA}}', dati.legenda || [], null);
     else errori.push('modello senza il paragrafo {{LEGENDA}}');
     // 5. tabella di segregazione
     const tc = conT(doc, '{{COL}}')[0], seg = dati.segregazione;

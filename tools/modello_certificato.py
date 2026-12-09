@@ -7,7 +7,7 @@
 #   {{NOME}}            testo semplice
 #   {{?COND}}           all'inizio di un paragrafo o di un run: tenuto solo se la condizione è vera, poi il segno si toglie
 #   tabella merci       riga prototipo con una cella per colonna: {{C1}} … {{C8}}
-#   legenda             paragrafo prototipo {{LEGENDA}}
+#   legenda             tabella senza bordi a due colonne con i paragrafi prototipo {{LEGENDA1}} e {{LEGENDA2}}
 #   tabella segregaz.   riga 0: angolo + {{COL}}; riga 1: {{RIGA}} + {{VAL}}
 import sys, zipfile, shutil, copy, re
 from lxml import etree
@@ -93,11 +93,31 @@ rp = runs(leg)[0].find(q('rPr'))
 for tag in ('sz', 'szCs'):
     x = rp.find(q(tag))
     if x is not None: rp.remove(x)
+for tag in ('sz', 'szCs'):  # 9 pt come nel certificato del 10/02/2026
+    x = etree.SubElement(rp, q(tag)); x.set(q('val'), '18')
 for i in list(range(19, 21)) + list(range(22, 35)): body.remove(el[i])
+# legenda su due colonne (come nel certificato del 10/02/2026): tabella senza bordi 1 × 2
+sp = body.find(q('sectPr')); pg = sp.find(q('pgSz')); pm = sp.find(q('pgMar'))
+lato = lambda e, *n: next((int(e.get(q(k))) for k in n if e.get(q(k)) is not None), 1134)
+larg = int(pg.get(q('w'))) - lato(pm, 'left', 'start') - lato(pm, 'right', 'end')
+tbl = etree.Element(q('tbl')); tp = etree.SubElement(tbl, q('tblPr'))
+etree.SubElement(tp, q('tblW')).attrib.update({q('w'): str(larg), q('type'): 'dxa'})
+bd = etree.SubElement(tp, q('tblBorders'))
+for k in ('top', 'start', 'bottom', 'end', 'insideH', 'insideV'): etree.SubElement(bd, q(k)).set(q('val'), 'nil')
+etree.SubElement(tp, q('tblLayout')).set(q('type'), 'fixed')
+cm = etree.SubElement(tp, q('tblCellMar'))
+for k in ('start', 'end'): etree.SubElement(cm, q(k)).attrib.update({q('w'): '57', q('type'): 'dxa'})
+gr = etree.SubElement(tbl, q('tblGrid'))
+for _ in range(2): etree.SubElement(gr, q('gridCol')).set(q('w'), str(larg // 2))
+tr = etree.SubElement(tbl, q('tr'))
+for k in (1, 2):
+    tc = etree.SubElement(tr, q('tc')); tcp = etree.SubElement(tc, q('tcPr')); etree.SubElement(tcp, q('tcW')).attrib.update({q('w'): str(larg // 2), q('type'): 'dxa'})
+    pp = copy.deepcopy(leg); set_t(runs(pp)[0], '{{LEGENDA%d}}' % k); tc.append(pp)
+leg.addprevious(tbl); body.remove(leg)
 
 # --- blocco segregazione su una pagina nuova, tenuto insieme alla tabella
 controlla(37, 'A CURA DEL COMANDO DI BORDO')
-flag(el[37], 'pageBreakBefore')
+# niente salto di pagina forzato (certificato del 10/02/2026): il blocco resta unito e passa alla pagina dopo solo se non entra
 for i in range(37, 42): flag(el[i], 'keepNext')
 
 # --- tabella di segregazione: 2 righe × 2 colonne prototipo
@@ -131,6 +151,8 @@ cella(c0[1], '{{COL}}')
 pp = c0[1].find(q('p')).find(q('pPr')); ind = pp.find(q('ind'))  # rientro destro del modello: accorciava le intestazioni ruotate
 if ind is not None: pp.remove(ind)
 cella(c1[0], '{{RIGA}}'); cella(c1[1], '{{VAL}}')
+for c in (c0[0], c0[1], c1[0], c1[1]):  # tabella tenuta insieme al testo che la precede
+    for p_ in c.findall(q('p')): flag(p_, 'keepNext')
 # nota per il valore suggerito in via cautelativa (pile al litio rispetto alla classe 1), dopo la legenda dei livelli
 controlla(46, '“Separato longitudinalmente')
 nc = copy.deepcopy(el[48]); rr = runs(nc)
@@ -149,7 +171,11 @@ set_t(runs(el[48])[0], '{{?CLASSE9}}Nessuna particolare restrizione con le merci
 rd = [r for r in runs(el[64]) if tnodo(r) is not None and 'Cagliari' in (tnodo(r).text or '')]
 assert len(rd) == 1, testo(el[64])
 set_t(rd[0], 'Cagliari, {{DATA_CERTIFICATO}}')
-for i in (60, 61, 62, 63, 64, 65): flag(el[i], 'keepNext')
+for i in (64, 65): flag(el[i], 'keepNext')  # data e firma sulla stessa pagina
+# righe vuote doppie prima di “Allegati” e della data: ne resta una (certificato più compatto)
+for i in (58, 62):
+    assert testo(el[i]).strip() == '' and not el[i].findall('.//' + q('drawing')), i
+    body.remove(el[i])
 
 xml = etree.tostring(doc, xml_declaration=True, encoding='UTF-8', standalone=True)
 with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as out:
