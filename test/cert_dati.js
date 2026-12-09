@@ -33,6 +33,7 @@ const S = d.segregazione;
 ok(S.righe.map(x => x.t.join(' ')).join(' | ') === 'u.t.m. Classe 1 | u.t.m. Classe 8 UN3264 | u.t.m. Classe 6.2 UN3291', 'righe della tabella: ' + S.righe.map(x => x.t.join(' ')).join(' | '));
 ok(JSON.stringify(S.righe.map(x => x.val)) === JSON.stringify([['-----', '2', '4'], ['2', '-----', '3'], ['4', '3', '-----']]), 'valori come nel certificato: ' + JSON.stringify(S.righe.map(x => x.val)));
 ok(S.righe[2].transito && S.col[2].transito, 'transito in verde nella tabella');
+ok(S.col.map(c => c.t.join(' ')).join(' | ') === 'u.t.m. Classe 1 | UN3264 | UN3291', 'intestazioni delle colonne: solo UN, tranne la classe 1: ' + S.col.map(c => c.t.join(' ')).join(' | '));
 ok(d.cond.TRANSITO && d.cond.CLASSE9 && !d.cond.CAUTELATIVA, 'condizioni');
 ok(d.campi.RICHIESTE === 'alla vs. richiesta del 03/03/2026' && d.campi.PERVENUTA === 'pervenutami' && d.campi.DATA_IMBARCO.t === '05/03/2026' && !d.campi.DATA_IMBARCO.giallo && d.campi.DATA_CERTIFICATO === '04 marzo 2026', 'campi: ' + JSON.stringify(d.campi));
 ok(r.nomeFile === 'Attestazione_pericolosita_GRENDI_STAR_05-03-2026.docx', 'nome del file: ' + r.nomeFile);
@@ -65,5 +66,12 @@ ok(c0.includes('Kg 12900 pz 516') && c0.includes('u.t.m.\u00a0DST28925-OV39GD'),
 ok(cv[0] === 'Vuoto non ripulito' && !cv.some(x => /^Kg/.test(x)) && r3.dati.merci[1].celle[3][0].t === '“Empty uncleaned packagings or units”', 'vuoto non ripulito senza quantità: ' + cv.join(' | '));
 ok(r3.riepilogo.segnalazioni.some(s => /WASTE/.test(s)), 'WASTE della lista segnalato, rifiuto non spuntato');
 ok(!r3.dati.legenda.includes(''), 'legenda senza righe vuote');
+// stessa targa = stesso mezzo: una riga col numero di targa e il livello più severo; mezzi con sola classe 1 nella riga della classe 1
+const r4 = CD.prepara({ carico: [it('0339', 'GH262AS - XA046VW', '1', '1'), it('0012', 'GH262AS - XA046VW', '1', '1'), it('1203', 'AB123CD', '1', '1'), it('1993', 'AB123CD', '1', '1'), it('1830', 'ZZ999ZZ', '1', '1')], raggr: true, intest: {} }, R, null);
+const S4 = r4.dati.segregazione;
+ok(S4.righe.map(x => x.t.join(' ')).join(' | ') === 'u.t.m. Classe 1 | u.t.m. AB123CD | u.t.m. Classe 8 UN1830', 'righe con il mezzo: ' + S4.righe.map(x => x.t.join(' ')).join(' | '));
+ok(S4.col[1].t.join(' ') === 'AB123CD', 'intestazione del mezzo: solo la targa');
+const lv = (a, b) => R.coppiaCarico(R.cgDati({ u: a, i: 0 }), R.cgDati({ u: b, i: 0 })).lev;
+ok(+S4.righe[1].val[2] === Math.max(lv('1203', '1830'), lv('1993', '1830')) || (S4.righe[1].val[2] === '-----' && Math.max(lv('1203', '1830'), lv('1993', '1830')) === 0), 'mezzo: livello più severo fra le merci: ' + S4.righe[1].val[2]);
 console.log(bad ? `${bad} errori` : 'cert_dati: nessun errore');
 process.exit(bad ? 1 : 0);

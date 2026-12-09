@@ -137,6 +137,9 @@ const CERTIFICATO = (() => {
       const lung = Math.max(0, ...seg.righe.flatMap(r => r.t.map(s => s.length)));
       const w0 = Math.max(+g[0].getAttributeNS(W, 'w') || 1337, Math.ceil(lung * 100 + 160)), wv = +g[1].getAttributeNS(W, 'w') || 851;
       g[0].setAttributeNS(W, 'w:w', String(w0));
+      // altezza della riga delle intestazioni ruotate: quanto basta per la più lunga
+      const lc = Math.max(0, ...seg.col.flatMap(c => c.t.map(x => x.length))), trh = figli(figli(r0, 'trPr')[0] || r0, 'trHeight')[0];
+      if (trh) trh.setAttributeNS(W, 'w:val', String(Math.max(500, Math.ceil(lc * 92 + 220))));
       for (const tr of figli(tbl, 'tr')) { const c = figli(tr, 'tc')[0], w = c && figli(figli(c, 'tcPr')[0] || c, 'tcW')[0]; if (w) w.setAttributeNS(W, 'w:w', String(w0)); }
       const tp = figli(tbl, 'tblPr')[0], tw = tp && figli(tp, 'tblW')[0];
       if (tw) tw.setAttributeNS(W, 'w:w', String(w0 + wv * seg.col.length));

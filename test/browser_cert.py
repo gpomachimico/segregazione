@@ -8,6 +8,8 @@ pdf = [x for x in a if x.endswith('.pdf')]
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome'); ctx = b.new_context(viewport={'width': 1100, 'height': 900}, accept_downloads=True); pg = ctx.new_page()
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    # finestra di salvataggio simulata (v1.26): registra il file scritto
+    pg.add_init_script("window.__salvato=null; window.showSaveFilePicker=async o=>{window.__nome=o.suggestedName; return {name:o.suggestedName, createWritable: async()=>({write: async b=>{window.__salvato=new Uint8Array(await b.arrayBuffer());}, close: async()=>{}})};};")
     pg.goto('http://localhost:8766/index.html'); pg.wait_for_timeout(800); pg.evaluate("localStorage.clear(); window.print=()=>{}")
     pg.reload(); pg.wait_for_timeout(800)
     print('certificato disattivato col carico vuoto', pg.click('#mCert') or pg.is_disabled('#ceGenera'))
@@ -27,9 +29,9 @@ with sync_playwright() as p:
     if cer.count(): cer.first.fill('16.05.04*'); cer.first.dispatch_event('change'); pg.wait_for_timeout(300)
     nm = pg.locator('#ceRighe input[data-nome]').first; nm.fill('Esplosivo di prova'); nm.dispatch_event('change'); pg.wait_for_timeout(300)
     print('riepilogo', pg.inner_text('#ceRiep')[:600].replace('\n', ' | '))
-    with pg.expect_download() as dl: pg.click('#ceGenera')
-    d = dl.value; print('scaricato', d.suggested_filename, '|', pg.inner_text('#ceMsg'))
-    x = zipfile.ZipFile(io.BytesIO(open(d.path(), 'rb').read())).read('word/document.xml').decode()
+    pg.click('#ceGenera'); pg.wait_for_timeout(1500)
+    print('salvato', pg.evaluate('window.__nome'), '|', pg.inner_text('#ceMsg'))
+    x = zipfile.ZipFile(io.BytesIO(bytes(pg.evaluate('Array.from(window.__salvato)')))).read('word/document.xml').decode()
     t = re.sub(r'<[^>]+>', '', x)
     print('segnaposto rimasti', re.findall(r'\{\{[^}]+\}\}', t), '| nome modificato', 'Esplosivo di prova' in t, '| CER', '16.05.04*' in t)
     nm.fill(''); nm.dispatch_event('change'); pg.wait_for_timeout(200)

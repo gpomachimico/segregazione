@@ -30,6 +30,7 @@ const CERT_DATI = (() => {
   }
   // sigla dell'unità su una riga: senza spazi attorno a trattini e barre (es. “GM845XJ-XA502HZ”); carattere ridotto se lunga
   const siglaRiga = sg => { const t = 'u.t.m.\u00a0' + String(sg).trim().replace(/\s*([-\/])\s*/g, '$1').replace(/\s+/g, '\u00a0'); return t.length > 21 ? { t, sz: Math.max(13, Math.floor(18 * 21 / t.length)) } : t; };
+  const CERT_DATI_SIGLA = sg => String(sg || '').trim().replace(/\s*([-\/])\s*/g, '$1').replace(/\s+/g, ' ');
   const numero = v => String(v || '').trim().replace(/^(\d+)[.,]0+$/, '$1'); // 593.0 → 593
   const classeEt = d => d.cl + (d.sub.length ? ` (${d.sub.join('/')})` : '');
 
@@ -106,7 +107,9 @@ const CERT_DATI = (() => {
     if (ing.raggr) {
       const per = new Map();
       voci.forEach((it, k) => { const s = R.siglaNorm(it.opz && it.opz.sigla); if (s && ['chiusa', 'aperta'].includes(D[k].unita)) { if (!per.has(s)) per.set(s, []); per.get(s).push(k); } });
-      for (const [s, I] of per) if (new Set(I.map(k => D[k].cl1 ? '1' : D[k].cl)).size > 1) unitaMiste.set(s, I); // più UN di classi diverse (la classe 1 conta come una)
+      // stessa targa = stesso mezzo (come in Segregazione): una riga per il mezzo se porta più merci (UN diversi);
+      // i mezzi con sola classe 1 restano nella riga “u.t.m. Classe 1” (richiesta di Luca, 09/12/2026)
+      for (const [s, I] of per) if (new Set(I.map(k => voci[k].u)).size > 1 && !I.every(k => D[k].cl1)) unitaMiste.set(s, I);
     }
     const inMista = new Set([...unitaMiste.values()].flat());
     const G = [], cl9 = [];
@@ -119,10 +122,10 @@ const CERT_DATI = (() => {
       const c = (it.transito ? 'T' : '') + it.u; if (!perUn.has(c)) perUn.set(c, []); perUn.get(c).push(k);
     });
     for (const [c, I] of perUn) { const d = D[I[0]], t = !!voci[I[0]].transito;
-      G.push({ I, transito: t, ord: [t ? 2 : 1, numUn(d.u), 0], riga: [`u.t.m. Classe ${classeEt(d)}`, `UN${d.u}`], col: [`u.t.m. Classe ${classeEt(d)}`, `UN${d.u}`], litio: LITIO.includes(d.u) }); }
-    for (const [s, I] of unitaMiste) { const t = I.some(k => voci[k].transito), cls = [...new Set(I.map(k => D[k].cl))].join(', '), uns = [...new Set(I.map(k => 'UN' + voci[k].u))];
-      G.push({ I, transito: t, ord: [t ? 2 : 1, Math.min(...I.map(k => numUn(voci[k].u))), 1], riga: ['u.t.m. ' + voci[I[0]].opz.sigla, `Classi ${cls}`], col: ['u.t.m. ' + voci[I[0]].opz.sigla, `Cl. ${cls}`] });
-      scelte.push(`unità ${voci[I[0]].opz.sigla} con più merci (${uns.join(', ')}): una sola riga nella tabella di segregazione, con il livello più severo fra le coppie di merci`); }
+      G.push({ I, transito: t, ord: [t ? 2 : 1, numUn(d.u), 0], riga: [`u.t.m. Classe ${classeEt(d)}`, `UN${d.u}`], col: [`UN${d.u}`], litio: LITIO.includes(d.u) }); }
+    for (const [s, I] of unitaMiste) { const t = I.some(k => voci[k].transito), uns = [...new Set(I.map(k => 'UN ' + voci[k].u))], sg = CERT_DATI_SIGLA(voci[I[0]].opz.sigla);
+      G.push({ I, transito: t, ord: [t ? 2 : 1, Math.min(...I.map(k => numUn(voci[k].u))), 1], riga: ['u.t.m.', sg], col: [sg] });
+      scelte.push(`mezzo ${sg} con più merci (${uns.join(', ')}): una sola riga nella tabella di segregazione, con il livello più severo fra le coppie di merci`); }
     G.sort((a, b) => a.ord[0] - b.ord[0] || a.ord[1] - b.ord[1] || a.ord[2] - b.ord[2]);
     // classe 1: le voci stanno insieme solo se compatibili (7.2.7.1.4, 7.2.7.1.5)
     for (let x = 0; x < cl1.length; x++) for (let y = x + 1; y < cl1.length; y++) { const p = lev(cl1[x], cl1[y]);
