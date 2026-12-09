@@ -109,6 +109,18 @@ const CERTIFICATO = (() => {
     if (tc && seg) {
       const tbl = su(tc, 'tbl'), [r0, r1] = figli(tbl, 'tr');
       const cCol = su(tc, 'tc'), cRiga = su(conT(r1, '{{RIGA}}')[0], 'tc'), cVal = su(conT(r1, '{{VAL}}')[0], 'tc');
+      // intestazioni e valori centrati (richiesta di Luca, 09/12/2026)
+      for (const c of [cCol, cVal]) {
+        for (const p of figli(c, 'p')) {
+          let pp = figli(p, 'pPr')[0]; if (!pp) { pp = el('pPr'); p.insertBefore(pp, p.firstChild); }
+          figli(pp, 'ind').concat(figli(pp, 'jc')).forEach(x => pp.removeChild(x));
+          const jc = el('jc'); jc.setAttributeNS(W, 'w:val', 'center');
+          pp.insertBefore(jc, figli(pp, 'textDirection')[0] || figli(pp, 'textAlignment')[0] || figli(pp, 'rPr')[0] || null);
+        }
+        let tp = figli(c, 'tcPr')[0]; if (!tp) { tp = el('tcPr'); c.insertBefore(tp, c.firstChild); }
+        figli(tp, 'vAlign').forEach(x => tp.removeChild(x));
+        const va = el('vAlign'); va.setAttributeNS(W, 'w:val', 'center'); tp.insertBefore(va, figli(tp, 'hideMark')[0] || null);
+      }
       const grid = figli(tbl, 'tblGrid')[0], g = figli(grid, 'gridCol');
       for (const x of g.slice(1)) grid.removeChild(x);
       seg.col.forEach(() => grid.appendChild(g[1].cloneNode(true)));
@@ -135,12 +147,21 @@ const CERTIFICATO = (() => {
       tbl.removeChild(r1);
       // prima colonna larga quanto la riga più lunga delle etichette, così ogni etichetta sta su due righe (tabella compatta)
       const lung = Math.max(0, ...seg.righe.flatMap(r => r.t.map(s => s.length)));
-      const w0 = Math.max(+g[0].getAttributeNS(W, 'w') || 1337, Math.ceil(lung * 100 + 160)), wv = +g[1].getAttributeNS(W, 'w') || 851;
+      const w0 = Math.max(+g[0].getAttributeNS(W, 'w') || 1337, Math.ceil(lung * 100 + 160));
+      // colonne dei valori larghe 1 cm (567 twip), più strette se non entrano nella larghezza utile della pagina (richiesta di Luca)
+      const sp = tutti(doc, 'sectPr').pop(), pz = sp && figli(sp, 'pgSz')[0], pm = sp && figli(sp, 'pgMar')[0];
+      const at = (e, ...n) => { for (const k of n) { const v = e && e.getAttributeNS(W, k); if (v) return +v; } return 0; };
+      const utile = (at(pz, 'w') || 11906) - (at(pm, 'left', 'start') || 1134) - (at(pm, 'right', 'end') || 1134);
+      const wv = Math.max(300, Math.min(567, Math.floor((utile - w0) / Math.max(1, seg.col.length))));
       g[0].setAttributeNS(W, 'w:w', String(w0));
+      figli(grid, 'gridCol').slice(1).forEach(x => x.setAttributeNS(W, 'w:w', String(wv)));
+      // “-----” (nessuna segregazione) accorciato se le colonne sono strette, per non andare a capo
+      const nTr = Math.max(2, Math.min(5, Math.floor(wv / 110)));
+      for (const t of tutti(tbl, 't')) if (/^-{3,}$/.test(t.textContent)) t.textContent = '-'.repeat(nTr);
       // altezza della riga delle intestazioni ruotate: quanto basta per la più lunga
       const lc = Math.max(0, ...seg.col.flatMap(c => c.t.map(x => x.length))), trh = figli(figli(r0, 'trPr')[0] || r0, 'trHeight')[0];
       if (trh) trh.setAttributeNS(W, 'w:val', String(Math.max(500, Math.ceil(lc * 92 + 220))));
-      for (const tr of figli(tbl, 'tr')) { const c = figli(tr, 'tc')[0], w = c && figli(figli(c, 'tcPr')[0] || c, 'tcW')[0]; if (w) w.setAttributeNS(W, 'w:w', String(w0)); }
+      for (const tr of figli(tbl, 'tr')) figli(tr, 'tc').forEach((c, k) => { const w = figli(figli(c, 'tcPr')[0] || c, 'tcW')[0]; if (w) w.setAttributeNS(W, 'w:w', String(k ? wv : w0)); });
       const tp = figli(tbl, 'tblPr')[0], tw = tp && figli(tp, 'tblW')[0];
       if (tw) tw.setAttributeNS(W, 'w:w', String(w0 + wv * seg.col.length));
       if (seg.righe.length !== seg.col.length || seg.righe.some(r => r.val.length !== seg.col.length)) errori.push('tabella di segregazione non quadrata');
