@@ -121,7 +121,7 @@
     const f = $('ceModello').files[0]; if (!f) return;
     try { const z = await JSZip.loadAsync(await f.arrayBuffer()), x = await z.file('word/document.xml').async('string');
       if (!/\{\{C1\}\}/.test(x.replace(/<[^>]+>/g, ''))) { $('ceMsg').textContent = 'Il file non è il modello con i segnaposto ({{C1}} mancante).'; return; }
-      await dbSet('modello', await f.arrayBuffer()); $('ceMsg').textContent = 'Modello caricato.'; }
+      const ok = await dbSet('modello', await f.arrayBuffer()) && await dbGet('modello'); $('ceMsg').textContent = ok ? 'Modello caricato: resta salvato su questo dispositivo.' : 'Il browser non ha salvato il modello (navigazione privata?): riprovare in una finestra normale.'; }
     catch (e) { $('ceMsg').textContent = 'Modello non leggibile: ' + e.message; }
     statoFile();
   };
@@ -163,7 +163,7 @@
       aggiornaCert();
       if (!ultimo) { msg('Carico vuoto: nessun certificato da generare.'); return; }
       const m = await dbGet('modello');
-      if (!m) { msg('Caricare prima il modello del certificato (.docx) in “File privati”.'); return; }
+      if (!m) { msg('Manca il modello del certificato: scegliere il file “Modello certificato.docx” (campo “Modello del certificato” in “File privati”), poi premere di nuovo “Genera certificato”.'); $('ceModello').scrollIntoView({ block: 'center' }); $('ceModello').focus(); return; }
       const z = await JSZip.loadAsync(m), r = CERTIFICATO.componi(await z.file('word/document.xml').async('string'), ultimo.dati);
       if (r.errori.length) { msg('Errore nel modello: ' + r.errori.join('; ')); return; }
       z.file('word/document.xml', r.xml);
