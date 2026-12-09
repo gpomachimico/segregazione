@@ -1,6 +1,6 @@
 /* Verifica di segregazione del carico – interfaccia, impostazioni, report stampabile, uso offline */
 'use strict';
-const VERSIONE = '1.23-beta';
+const VERSIONE = '1.24-beta';
 // stampa senza intestazione e piè di pagina del browser (data, titolo, indirizzo): margini di pagina a zero (@page) e
 // margini ricreati da righe vuote di tabella che il browser ripete su ogni pagina (richiesta di Luca, 07/12/2026, v1.20)
 function stampaReport(h) {

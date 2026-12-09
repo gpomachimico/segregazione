@@ -93,6 +93,19 @@
     mostraCarico(); vista('cert');
   };
 
+  // svuota tutto per passare a un altro certificato (richiesta di Luca, 09/12/2026)
+  $('imSvuota').onclick = async () => {
+    if (!confirm('Svuotare liste, carico e dati della richiesta per preparare un nuovo certificato?')) return;
+    liste = []; transitoPer = {}; G = []; cartella = null;
+    try { await dbSet('cartella', null); } catch (e) { }
+    ['certIntest', 'certExtra'].forEach(k => { try { localStorage.removeItem(k); } catch (e) { } });
+    $('imPdf').value = ''; $('imFile').innerHTML = ''; $('imAvvisi').innerHTML = ''; $('imAnteprima').innerHTML = '';
+    $('imAnteprimaBox').classList.add('hide'); $('imCartellaInfo').textContent = puoCartella ? '' : $('imCartellaInfo').textContent;
+    $('ceOggi').value = ''; $('ceMsg').textContent = '';
+    carico = []; mostraCarico();
+    $('imMsg').textContent = 'Svuotato: scegliere la cartella o i PDF del nuovo certificato.';
+  };
+
   // =================== Genera certificato ===================
   const intest = () => ls('certIntest') || {};
   function campiIntest() {

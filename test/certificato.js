@@ -28,8 +28,8 @@ const dati = {
     col: [{ t: ['u.t.m. Classe 1'] }, { t: ['u.t.m. Classe 8', 'UN3264'] }, { t: ['u.t.m. Classe 6.2', 'UN3291'], transito: true }],
     righe: [
       { t: ['u.t.m.', 'Classe 1'], val: ['-----', '2', '4'] },
-      { t: ['u.t.m.', 'Classe 8 – UN3264'], val: ['2', '-----', '3'] },
-      { t: ['u.t.m.', 'Classe 6.2 – UN3291'], transito: true, val: ['4', '3', '-----'] }
+      { t: ['u.t.m. Classe 8', 'UN3264'], val: ['2', '-----', '3'] },
+      { t: ['u.t.m. Classe 6.2', 'UN3291'], transito: true, val: ['4', '3', '-----'] }
     ]
   }
 };

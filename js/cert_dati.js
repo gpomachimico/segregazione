@@ -87,7 +87,7 @@ const CERT_DATI = (() => {
     for (const c of inTab) if (!inLeg.has(c)) S.push(`${c}: codice della tabella senza voce in legenda`);
     for (const c of inLeg) if (!inTab.has(c)) S.push(`${c}: voce di legenda senza codice nella tabella`);
 
-    // ---- tabella di segregazione
+    // ---- tabella di segregazione (etichette su due righe brevi, tabella compatta: richiesta di Luca, 09/12/2026)
     const PM = {}, lev = (a, b) => { const k = Math.min(a, b) + '-' + Math.max(a, b); return PM[k] || (PM[k] = R.coppiaCarico(D[a], D[b])); };
     const unitaMiste = new Map();
     if (ing.raggr) {
@@ -106,9 +106,9 @@ const CERT_DATI = (() => {
       const c = (it.transito ? 'T' : '') + it.u; if (!perUn.has(c)) perUn.set(c, []); perUn.get(c).push(k);
     });
     for (const [c, I] of perUn) { const d = D[I[0]], t = !!voci[I[0]].transito;
-      G.push({ I, transito: t, ord: [t ? 2 : 1, numUn(d.u), 0], riga: ['u.t.m.', `Classe ${classeEt(d)} – UN${d.u}`], col: [`u.t.m. Classe ${classeEt(d)}`, `UN${d.u}`], litio: LITIO.includes(d.u) }); }
+      G.push({ I, transito: t, ord: [t ? 2 : 1, numUn(d.u), 0], riga: [`u.t.m. Classe ${classeEt(d)}`, `UN${d.u}`], col: [`u.t.m. Classe ${classeEt(d)}`, `UN${d.u}`], litio: LITIO.includes(d.u) }); }
     for (const [s, I] of unitaMiste) { const t = I.some(k => voci[k].transito), cls = [...new Set(I.map(k => D[k].cl))].join(', '), uns = [...new Set(I.map(k => 'UN' + voci[k].u))];
-      G.push({ I, transito: t, ord: [t ? 2 : 1, Math.min(...I.map(k => numUn(voci[k].u))), 1], riga: ['u.t.m. ' + voci[I[0]].opz.sigla, `Classi ${cls} – ${uns.join(', ')}`], col: ['u.t.m. ' + voci[I[0]].opz.sigla, `Cl. ${cls}`] });
+      G.push({ I, transito: t, ord: [t ? 2 : 1, Math.min(...I.map(k => numUn(voci[k].u))), 1], riga: ['u.t.m. ' + voci[I[0]].opz.sigla, `Classi ${cls}`], col: ['u.t.m. ' + voci[I[0]].opz.sigla, `Cl. ${cls}`] });
       scelte.push(`unità ${voci[I[0]].opz.sigla} con più merci (${uns.join(', ')}): una sola riga nella tabella di segregazione, con il livello più severo fra le coppie di merci`); }
     G.sort((a, b) => a.ord[0] - b.ord[0] || a.ord[1] - b.ord[1] || a.ord[2] - b.ord[2]);
     // classe 1: le voci stanno insieme solo se compatibili (7.2.7.1.4, 7.2.7.1.5)

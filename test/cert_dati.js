@@ -30,7 +30,7 @@ const leg = d.legenda.map(x => (x.t || x).split(' – ')[0]).filter(Boolean);
 ok(leg.join() === 'SW1,SW2,SW23,SW28,H4,SG29,SG36,SG49,SGG1', 'codici in legenda: ' + leg.join());
 ok(d.legenda.includes('SW23 – non applicabile'), 'SW23 non applicabile');
 const S = d.segregazione;
-ok(S.righe.map(x => x.t.join(' ')).join(' | ') === 'u.t.m. Classe 1 | u.t.m. Classe 8 – UN3264 | u.t.m. Classe 6.2 – UN3291', 'righe della tabella: ' + S.righe.map(x => x.t.join(' ')).join(' | '));
+ok(S.righe.map(x => x.t.join(' ')).join(' | ') === 'u.t.m. Classe 1 | u.t.m. Classe 8 UN3264 | u.t.m. Classe 6.2 UN3291', 'righe della tabella: ' + S.righe.map(x => x.t.join(' ')).join(' | '));
 ok(JSON.stringify(S.righe.map(x => x.val)) === JSON.stringify([['-----', '2', '4'], ['2', '-----', '3'], ['4', '3', '-----']]), 'valori come nel certificato: ' + JSON.stringify(S.righe.map(x => x.val)));
 ok(S.righe[2].transito && S.col[2].transito, 'transito in verde nella tabella');
 ok(d.cond.TRANSITO && d.cond.CLASSE9 && !d.cond.CAUTELATIVA, 'condizioni');
@@ -45,11 +45,12 @@ ok(d2.campi.RICHIESTE === 'alle vs. richieste del 26/08/2026 e del 28/08/2026' &
 ok(d2.campi.DATA_IMBARCO.giallo && d2.campi.DATA_IMBARCO.t === '31/08/2026', 'ETA ≠ ETD in giallo');
 const iL = d2.segregazione.righe.findIndex(x => /UN3480/.test(x.t.join(' ')));
 ok(iL > 0 && d2.segregazione.righe[iL].val[0].t === '2*' && d2.segregazione.righe[iL].val[0].giallo && d2.cond.CAUTELATIVA, 'pile al litio: 2* rispetto alla classe 1');
-ok(d2.segregazione.righe.some(x => /XA316NN/.test(x.t.join(' '))) && !d2.segregazione.righe.some(x => /UN1263$/.test(x.t.join(' '))), 'unità mista in una riga');
+ok(d2.segregazione.righe.some(x => /XA316NN/.test(x.t.join(' '))) && !d2.segregazione.righe.some(x => /UN1263/.test(x.t.join(' '))), 'unità mista in una riga');
 ok(r2.riepilogo.segnalazioni.some(s => /gruppo di imballaggio/.test(s)), 'PG diverso segnalato');
 ok(r2.riepilogo.daCompletare.some(s => /N\.A\.S\./.test(s)), 'N.A.S. da completare');
 const n = d2.segregazione.righe.length; let sim = true;
 for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const x = d2.segregazione.righe[a].val[b], y = d2.segregazione.righe[b].val[a]; if ((x.t || x) !== (y.t || y)) sim = false; }
 ok(sim, 'tabella simmetrica');
+ok(d2.segregazione.righe.every(x => x.t.length === 2), 'etichette delle righe su due righe');
 console.log(bad ? `${bad} errori` : 'cert_dati: nessun errore');
 process.exit(bad ? 1 : 0);

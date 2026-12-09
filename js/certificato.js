@@ -130,6 +130,13 @@ const CERTIFICATO = (() => {
         tbl.insertBefore(tr, r1);
       }
       tbl.removeChild(r1);
+      // prima colonna larga quanto la riga più lunga delle etichette, così ogni etichetta sta su due righe (tabella compatta)
+      const lung = Math.max(0, ...seg.righe.flatMap(r => r.t.map(s => s.length)));
+      const w0 = Math.max(+g[0].getAttributeNS(W, 'w') || 1337, Math.ceil(lung * 100 + 160)), wv = +g[1].getAttributeNS(W, 'w') || 851;
+      g[0].setAttributeNS(W, 'w:w', String(w0));
+      for (const tr of figli(tbl, 'tr')) { const c = figli(tr, 'tc')[0], w = c && figli(figli(c, 'tcPr')[0] || c, 'tcW')[0]; if (w) w.setAttributeNS(W, 'w:w', String(w0)); }
+      const tp = figli(tbl, 'tblPr')[0], tw = tp && figli(tp, 'tblW')[0];
+      if (tw) tw.setAttributeNS(W, 'w:w', String(w0 + wv * seg.col.length));
       if (seg.righe.length !== seg.col.length || seg.righe.some(r => r.val.length !== seg.col.length)) errori.push('tabella di segregazione non quadrata');
     } else if (seg) errori.push('modello senza la tabella {{COL}}');
     // segnaposto rimasti
