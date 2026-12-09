@@ -28,7 +28,7 @@
     $('imFile').innerHTML = F.length ? `<div class="small">PDF nella cartella (spuntare le liste di questo certificato):</div>${F.map(n => `<label class="ck"><input type="checkbox" data-f="${esc(n)}" ${/attestazione/i.test(n) ? '' : 'checked'}> ${esc(n)}</label>`).join('')}<button id="imLeggi" type="button">Leggi le liste spuntate</button>` : '<p class="small">Nessun PDF nella cartella.</p>';
   }
   $('imCartella').onclick = async () => {
-    try { cartella = await window.showDirectoryPicker({ id: 'liste', mode: 'readwrite' }); await dbSet('cartella', cartella); await mostraCartella(); }
+    try { cartella = await window.showDirectoryPicker({ id: 'liste', mode: 'readwrite' }); try { await dbSet('cartella', cartella); } catch (e) { } await mostraCartella(); }
     catch (e) { if (e.name !== 'AbortError') $('imMsg').textContent = 'Cartella non aperta: ' + e.message; }
   };
   $('imFile').addEventListener('click', async e => {
@@ -154,21 +154,32 @@
   });
   $('ceStampa').onclick = () => { if (!ultimo) return; const I = intest(); stampaReport(`<h1>Riepilogo del certificato – ${esc(I.nave || '')}</h1><p class="nota">${esc(ultimo.nomeFile)}${(I.liste || []).length ? ' · liste: ' + I.liste.map(esc).join(', ') : ''}</p>${$('ceRiep').innerHTML}`); };
   $('ceGenera').onclick = async () => {
-    aggiornaCert(); const m = await dbGet('modello');
-    if (!m) { $('ceMsg').textContent = 'Caricare prima il modello del certificato (.docx).'; return; }
-    const z = await JSZip.loadAsync(m), r = CERTIFICATO.componi(await z.file('word/document.xml').async('string'), ultimo.dati);
-    if (r.errori.length) { $('ceMsg').textContent = 'Errore nel modello: ' + r.errori.join('; '); return; }
-    z.file('word/document.xml', r.xml);
-    const blob = await z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
-    const nome = ultimo.nomeFile;
-    if (cartella && await permesso(cartella, true)) {
-      let esiste = false; try { await cartella.getFileHandle(nome); esiste = true; } catch (e) { }
-      if (esiste && !confirm(`${nome} esiste già nella cartella ${cartella.name}. Sostituirlo?`)) return;
-      const w = await (await cartella.getFileHandle(nome, { create: true })).createWritable(); await w.write(blob); await w.close();
-      $('ceMsg').textContent = `Certificato salvato nella cartella ${cartella.name}: ${nome}.`; return;
-    }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    $('ceMsg').textContent = `Certificato scaricato: ${nome}. Spostarlo nella cartella delle liste dell'agenzia.`;
+    const msg = t => { $('ceMsg').textContent = t; };
+    // il permesso di scrivere nella cartella va chiesto subito, finché vale il clic (v1.22: dopo altre attese il browser lo rifiutava senza messaggi)
+    let scrivi = false;
+    if (cartella) { try { scrivi = await permesso(cartella, true); } catch (e) { scrivi = false; } }
+    try {
+      msg('Generazione del certificato…');
+      aggiornaCert();
+      if (!ultimo) { msg('Carico vuoto: nessun certificato da generare.'); return; }
+      const m = await dbGet('modello');
+      if (!m) { msg('Caricare prima il modello del certificato (.docx) in “File privati”.'); return; }
+      const z = await JSZip.loadAsync(m), r = CERTIFICATO.componi(await z.file('word/document.xml').async('string'), ultimo.dati);
+      if (r.errori.length) { msg('Errore nel modello: ' + r.errori.join('; ')); return; }
+      z.file('word/document.xml', r.xml);
+      const blob = await z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+      const nome = ultimo.nomeFile;
+      if (scrivi) {
+        try {
+          let esiste = false; try { await cartella.getFileHandle(nome); esiste = true; } catch (e) { }
+          if (esiste && !confirm(`${nome} esiste già nella cartella ${cartella.name}. Sostituirlo?`)) { msg('Certificato non salvato.'); return; }
+          const w = await (await cartella.getFileHandle(nome, { create: true })).createWritable(); await w.write(blob); await w.close();
+          msg(`Certificato salvato nella cartella ${cartella.name}: ${nome}.`); return;
+        } catch (e) { msg(`Non è stato possibile scrivere nella cartella (${e.message}): il certificato viene scaricato.`); }
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      msg(`${cartella && !scrivi ? 'Accesso alla cartella non consentito: ' : ''}certificato scaricato: ${nome}. Spostarlo nella cartella delle liste dell'agenzia.`);
+    } catch (e) { msg('Errore nella generazione del certificato: ' + (e && e.message || e)); console.error(e); }
   };
   window.vistaAperta = v => { if (v === 'cert') { campiIntest(); statoFile(); aggiornaCert(); } };
   $('mImporta').onclick = () => vista('importa'); $('mCert').onclick = () => vista('cert');
