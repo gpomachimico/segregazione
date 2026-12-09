@@ -109,12 +109,12 @@ const CERTIFICATO = (() => {
     if (tc && seg) {
       const tbl = su(tc, 'tbl'), [r0, r1] = figli(tbl, 'tr');
       const cCol = su(tc, 'tc'), cRiga = su(conT(r1, '{{RIGA}}')[0], 'tc'), cVal = su(conT(r1, '{{VAL}}')[0], 'tc');
-      // intestazioni e valori centrati (richiesta di Luca, 09/12/2026)
+      // valori centrati; intestazioni ruotate allineate in basso e centrate nella larghezza della colonna (richiesta di Luca, 09/12/2026)
       for (const c of [cCol, cVal]) {
         for (const p of figli(c, 'p')) {
           let pp = figli(p, 'pPr')[0]; if (!pp) { pp = el('pPr'); p.insertBefore(pp, p.firstChild); }
-          figli(pp, 'ind').concat(figli(pp, 'jc')).forEach(x => pp.removeChild(x));
-          const jc = el('jc'); jc.setAttributeNS(W, 'w:val', 'center');
+          figli(pp, 'ind').concat(figli(pp, 'jc'), c === cCol ? figli(pp, 'spacing') : []).forEach(x => pp.removeChild(x));
+          const jc = el('jc'); jc.setAttributeNS(W, 'w:val', c === cCol ? 'left' : 'center'); // testo dal basso verso l'alto: “left” = in basso
           pp.insertBefore(jc, figli(pp, 'textDirection')[0] || figli(pp, 'textAlignment')[0] || figli(pp, 'rPr')[0] || null);
         }
         let tp = figli(c, 'tcPr')[0]; if (!tp) { tp = el('tcPr'); c.insertBefore(tp, c.firstChild); }

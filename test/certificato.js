@@ -25,7 +25,7 @@ const dati = {
     'H4 – Se la pulizia delle stive deve essere fatta in mare, …', '', 'SG29 – Segregazione delle derrate alimentari come indicato al 7.3.4.2.2, 7.6.3.1.2 o 7.7.3.7.',
     'SG36 – Stivare “separato da" gruppo SGG18 - alcali.', 'SG49 – Stivare “separato da" gruppo SGG6 - cianuri.', '', 'SGG1 – Acidi'],
   segregazione: {
-    col: [{ t: ['u.t.m. Classe 1'] }, { t: ['u.t.m. Classe 8', 'UN3264'] }, { t: ['u.t.m. Classe 6.2', 'UN3291'], transito: true }],
+    col: [{ t: ['u.t.m. Classe 1'] }, { t: ['UN3264'] }, { t: ['UN3291'], transito: true }],
     righe: [
       { t: ['u.t.m.', 'Classe 1'], val: ['-----', '2', '4'] },
       { t: ['u.t.m. Classe 8', 'UN3264'], val: ['2', '-----', '3'] },
