@@ -1,0 +1,55 @@
+// Dati del certificato (js/cert_dati.js) sul certificato approvato GRENDI STAR del 04/03/2026:
+// stesso ordine delle righe, stessi codici in legenda, stessa tabella di segregazione (2, 4, 3), transito e classe 9.
+//   node test/cert_dati.js [testi_it.json]   (con il file privato controlla anche i nomi italiani)
+global.DATA = {}; const fs = require('fs'), path = require('path');
+eval(fs.readFileSync(path.join(__dirname, '../js/imdg.js'), 'utf8'));
+const R = require(path.join(__dirname, '../js/regole.js'));
+const CD = require(path.join(__dirname, '../js/cert_dati.js'));
+const T = require(path.join(__dirname, '../js/testi_it.js'));
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('ERRORE', m); } };
+const it = (u, sigla, massa, colli, x = {}) => ({ u, i: 0, opz: { sigla, unita: 'chiusa' }, ag: { massa, colli }, ...x });
+const carico = [
+  it('0242', 'GM845XJ-XA046VW', '1106.0', '10'),
+  it('2590', 'AE82360', '23640', '1'), it('2590', 'AE82362', '24620', '1'), it('2590', 'AE82467', '26700', '24'), it('2590', 'XA998HT', '22780', '24'),
+  it('3077', 'BO38933', '29120', '1'), it('3082', 'XA733YL', '22620', '1'),
+  it('3264', 'AC28718', '28080', '1'), it('3264', 'XA519ZB', '26360', '1'),
+  it('3291', 'AG03449', '5680.56', '2167', { transito: true })
+];
+const extra = { '2590/0': { rifiuto: true, cer: '17.05.03*' }, '3077/0': { rifiuto: true, cer: '19.03.04*' }, '3082/0': { rifiuto: true, cer: '16.07.02*' }, '3264/0': { rifiuto: true, cer: '19.07.02*' }, '3291/0/T': { rifiuto: true, cer: '18.01.03*' } };
+if (process.argv[2]) ok(T.carica(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))).ok, 'testi italiani caricati');
+const r = CD.prepara({ carico, raggr: true, intest: { nave: 'GRENDI STAR', richieste: ['03/03/2026'], eta: '05/03/2026', etd: '05/03/2026' }, extra, oggi: new Date(2026, 2, 4) }, R, T);
+const d = r.dati;
+ok(d.merci.map(m => m.celle[1][0]).join() === '0242,2590,3077,3082,3264,3291', 'ordine delle righe: ' + d.merci.map(m => m.celle[1][0]));
+ok(d.merci[5].transito && !d.merci[4].transito, 'UN 3291 in transito, in fondo');
+const c1 = d.merci[1].celle[0].map(x => x.t || x);
+ok(c1[0] === 'RIFIUTI' && c1[1] === 'CER 17.05.03*' && c1.filter(x => /^u\.t\.m\./.test(x)).length === 4 && c1.includes('Kg 26700 pz 24'), 'prima colonna UN 2590: ' + c1.join(' | '));
+ok(d.merci[1].celle[3].map(x => x.t).join(' / ') === 'WASTE UN2590 / ASBESTOS, CHRYSOTILE', 'PSN del rifiuto');
+ok(d.merci[1].celle[5].map(x => x.t).join(' ') === 'Categoria A SW2 H4 SG29', 'stivaggio UN 2590: ' + d.merci[1].celle[5].map(x => x.t).join(' '));
+ok(d.merci[4].celle[5].map(x => x.t).join(' ') === 'Categoria B SW2 SGG1 SG36 SG49', 'stivaggio UN 3264');
+const leg = d.legenda.map(x => (x.t || x).split(' – ')[0]).filter(Boolean);
+ok(leg.join() === 'SW1,SW2,SW23,SW28,H4,SG29,SG36,SG49,SGG1', 'codici in legenda: ' + leg.join());
+ok(d.legenda.includes('SW23 – non applicabile'), 'SW23 non applicabile');
+const S = d.segregazione;
+ok(S.righe.map(x => x.t.join(' ')).join(' | ') === 'u.t.m. Classe 1 | u.t.m. Classe 8 – UN3264 | u.t.m. Classe 6.2 – UN3291', 'righe della tabella: ' + S.righe.map(x => x.t.join(' ')).join(' | '));
+ok(JSON.stringify(S.righe.map(x => x.val)) === JSON.stringify([['-----', '2', '4'], ['2', '-----', '3'], ['4', '3', '-----']]), 'valori come nel certificato: ' + JSON.stringify(S.righe.map(x => x.val)));
+ok(S.righe[2].transito && S.col[2].transito, 'transito in verde nella tabella');
+ok(d.cond.TRANSITO && d.cond.CLASSE9 && !d.cond.CAUTELATIVA, 'condizioni');
+ok(d.campi.RICHIESTE === 'alla vs. richiesta del 03/03/2026' && d.campi.PERVENUTA === 'pervenutami' && d.campi.DATA_IMBARCO.t === '05/03/2026' && !d.campi.DATA_IMBARCO.giallo && d.campi.DATA_CERTIFICATO === '04 marzo 2026', 'campi: ' + JSON.stringify(d.campi));
+ok(r.nomeFile === 'Attestazione_pericolosita_GRENDI_STAR_05-03-2026.docx', 'nome del file: ' + r.nomeFile);
+if (process.argv[2]) ok(d.merci[0].celle[0][0].t === 'CARICHE DI LANCIO PER CANNONE', 'nome italiano: ' + d.merci[0].celle[0][0].t);
+// più richieste, ETA ≠ ETD, pile al litio con classe 1, unità mista, dato dell'agenzia diverso
+const r2 = CD.prepara({ carico: [it('0242', 'A1', '10', '1'), it('3480', 'B2', '5', '1'), it('1263', 'XA316NN', '1', '1'), it('1760', 'XA316NN', '1', '1', { ag: { massa: '1', colli: '1', pg: 'III' } }), it('1789', 'C3', '1', '1')],
+  raggr: true, intest: { nave: 'X', richieste: ['26/08/2026', '28/08/2026'], eta: '30/08/2026', etd: '31/08/2026' }, scelta: 'etd' }, R, null);
+const d2 = r2.dati;
+ok(d2.campi.RICHIESTE === 'alle vs. richieste del 26/08/2026 e del 28/08/2026' && d2.campi.PERVENUTA === 'pervenutemi', 'più richieste');
+ok(d2.campi.DATA_IMBARCO.giallo && d2.campi.DATA_IMBARCO.t === '31/08/2026', 'ETA ≠ ETD in giallo');
+const iL = d2.segregazione.righe.findIndex(x => /UN3480/.test(x.t.join(' ')));
+ok(iL > 0 && d2.segregazione.righe[iL].val[0].t === '2*' && d2.segregazione.righe[iL].val[0].giallo && d2.cond.CAUTELATIVA, 'pile al litio: 2* rispetto alla classe 1');
+ok(d2.segregazione.righe.some(x => /XA316NN/.test(x.t.join(' '))) && !d2.segregazione.righe.some(x => /UN1263$/.test(x.t.join(' '))), 'unità mista in una riga');
+ok(r2.riepilogo.segnalazioni.some(s => /gruppo di imballaggio/.test(s)), 'PG diverso segnalato');
+ok(r2.riepilogo.daCompletare.some(s => /N\.A\.S\./.test(s)), 'N.A.S. da completare');
+const n = d2.segregazione.righe.length; let sim = true;
+for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const x = d2.segregazione.righe[a].val[b], y = d2.segregazione.righe[b].val[a]; if ((x.t || x) !== (y.t || y)) sim = false; }
+ok(sim, 'tabella simmetrica');
+console.log(bad ? `${bad} errori` : 'cert_dati: nessun errore');
+process.exit(bad ? 1 : 0);

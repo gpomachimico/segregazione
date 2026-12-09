@@ -131,6 +131,16 @@ cella(c0[1], '{{COL}}')
 pp = c0[1].find(q('p')).find(q('pPr')); ind = pp.find(q('ind'))  # rientro destro del modello: accorciava le intestazioni ruotate
 if ind is not None: pp.remove(ind)
 cella(c1[0], '{{RIGA}}'); cella(c1[1], '{{VAL}}')
+# nota per il valore suggerito in via cautelativa (pile al litio rispetto alla classe 1), dopo la legenda dei livelli
+controlla(46, '“Separato longitudinalmente')
+nc = copy.deepcopy(el[48]); rr = runs(nc)
+for r in rr[1:]: r.getparent().remove(r)
+rp = rr[0].find(q('rPr'))
+for tag in ('b', 'bCs'):
+    x = rp.find(q(tag)) if rp is not None else None
+    if x is not None: rp.remove(x)
+set_t(rr[0], '{{?CAUTELATIVA}}2* = “Separato da” suggerito in via cautelativa (pile al litio rispetto alla classe 1).')
+el[46].addnext(nc)
 # frase della classe 9: solo se nel carico c'è merce di classe 9
 controlla(48, 'Nessuna particolare restrizione')
 set_t(runs(el[48])[0], '{{?CLASSE9}}Nessuna particolare restrizione con le merci di classe 9.')

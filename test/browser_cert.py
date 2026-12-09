@@ -1,0 +1,39 @@
+# Prova nel browser di "Importa liste" e "Genera certificato" (v1.21).
+#   python3 test/browser_cert.py <lista1.pdf> [lista2.pdf …] --testi <testi_it.json> --modello <modello_certificato.docx>
+# con un server locale sulla cartella dell'app, porta 8766. Liste, testi e modello sono file privati, fuori dal repository.
+import sys, re, zipfile, io
+from playwright.sync_api import sync_playwright
+a = sys.argv[1:]; testi = a[a.index('--testi') + 1]; modello = a[a.index('--modello') + 1]
+pdf = [x for x in a if x.endswith('.pdf')]
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome'); ctx = b.new_context(viewport={'width': 1100, 'height': 900}, accept_downloads=True); pg = ctx.new_page()
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto('http://localhost:8766/index.html'); pg.wait_for_timeout(800); pg.evaluate("localStorage.clear(); window.print=()=>{}")
+    pg.reload(); pg.wait_for_timeout(800)
+    print('certificato disattivato col carico vuoto', pg.click('#mCert') or pg.is_disabled('#ceGenera'))
+    pg.click('#mImporta'); pg.set_input_files('#imPdf', pdf); pg.wait_for_timeout(3000)
+    righe = pg.locator('#imAnteprima table.im tr').count() - pg.locator('#imAnteprima table.im').count()
+    print('righe lette', righe, '| avvisi', pg.locator('#imAvvisi .warn').count(), '| righe gialle', pg.locator('#imAnteprima tr.gl').count())
+    pg.on('dialog', lambda d: d.accept())
+    pg.click('#imTrasferisci'); pg.wait_for_timeout(800)
+    print('carico', pg.evaluate('carico.length'), 'raggruppa', pg.evaluate('raggr'), 'nave', pg.evaluate('nave.tipo'), 'vista cert', pg.is_visible('#vistaCert'))
+    print('nave/ETA/ETD/richiesta', pg.input_value('#ceNave'), '|', pg.input_value('#ceEta'), '|', pg.input_value('#ceEtd'), '|', pg.input_value('#ceRich'))
+    pg.set_input_files('#ceTesti', testi); pg.wait_for_timeout(600); print(pg.inner_text('#ceMsg'))
+    pg.set_input_files('#ceModello', modello); pg.wait_for_timeout(600); print(pg.inner_text('#ceMsg'))
+    print('righe del certificato', pg.locator('#ceRighe .ceR').count())
+    # rifiuto con CER e nome modificato
+    cer = pg.locator('#ceRighe input[data-cer]')
+    if cer.count(): cer.first.fill('16.05.04*'); cer.first.dispatch_event('change'); pg.wait_for_timeout(300)
+    nm = pg.locator('#ceRighe input[data-nome]').first; nm.fill('Esplosivo di prova'); nm.dispatch_event('change'); pg.wait_for_timeout(300)
+    print('riepilogo', pg.inner_text('#ceRiep')[:600].replace('\n', ' | '))
+    with pg.expect_download() as dl: pg.click('#ceGenera')
+    d = dl.value; print('scaricato', d.suggested_filename, '|', pg.inner_text('#ceMsg'))
+    x = zipfile.ZipFile(io.BytesIO(open(d.path(), 'rb').read())).read('word/document.xml').decode()
+    t = re.sub(r'<[^>]+>', '', x)
+    print('segnaposto rimasti', re.findall(r'\{\{[^}]+\}\}', t), '| nome modificato', 'Esplosivo di prova' in t, '| CER', '16.05.04*' in t)
+    nm.fill(''); nm.dispatch_event('change'); pg.wait_for_timeout(200)
+    pg.click('#mSegr'); pg.wait_for_timeout(300); print('verifica: righe matrice', pg.locator('table.cgm tr').count() - 1)
+    pg.screenshot(path='/tmp/segr.png', full_page=True)
+    pg.click('#mCert'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/cert.png', full_page=True)
+    print('errori JS', errs)
+    b.close()

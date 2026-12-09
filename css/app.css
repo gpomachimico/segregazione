@@ -138,3 +138,14 @@ p.dglref{font:8.5pt Verdana,Geneva,sans-serif;color:#333;margin:4pt 0 0}
   #report table.pp>*>tr>td{border:0!important;padding:0!important;vertical-align:top}
   #report .ppm{height:15mm}
 }
+
+/* importa liste e certificato (v1.21) */
+.gl{background:#fff3a0}@media (prefers-color-scheme:dark){.gl{background:#5a4d00}}
+.tr{color:#00893d}
+table.im{font-size:12.5px}table.im td,table.im th{vertical-align:top;padding:4px}
+table.im input,table.im select{font-size:12.5px;padding:4px 6px;width:auto;max-width:11em}
+ul.segn{margin:2px 0 0;padding-left:16px;font-size:12px}
+.ceR{border-bottom:1px solid var(--line);padding:8px 0;font-size:14px}
+.ceR input[type=text]{font-size:14px;padding:6px 8px}
+.ceR label.ck{display:inline-flex;gap:4px;align-items:center;margin:4px 10px 0 0;color:var(--ink);font-size:13px}
+.ceR input[type=checkbox]{width:18px;height:18px}

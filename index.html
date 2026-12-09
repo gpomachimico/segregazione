@@ -17,11 +17,11 @@
   <div class="hrow">
     <div>
       <h1>Verifica di segregazione del carico</h1>
-      <p>v1.20-beta · IMDG Code 42-24, capitoli 7.2, 7.4, 7.5 e 7.6 · parere tecnico di supporto, non atto amministrativo<span id="netstato"></span></p>
+      <p>v1.21-beta · IMDG Code 42-24, capitoli 7.2, 7.4, 7.5 e 7.6 · parere tecnico di supporto, non atto amministrativo<span id="netstato"></span></p>
     </div>
     <button id="btnSet" class="icon" type="button" aria-label="Impostazioni">⚙</button>
   </div>
-  <div class="chips modi"><button class="chip on" id="mSegr" type="button">Segregazione</button><button class="chip" id="mSchede" type="button">Schede merci<span id="schN"></span></button></div>
+  <div class="chips modi"><button class="chip on" id="mSegr" type="button">Segregazione</button><button class="chip" id="mSchede" type="button">Schede merci<span id="schN"></span></button><button class="chip" id="mImporta" type="button">Importa liste</button><button class="chip" id="mCert" type="button">Genera certificato</button></div>
 </header>
 <main>
 <section class="card hide" id="setbox">
@@ -81,6 +81,51 @@
   <p class="small" id="schMsg"></p>
   <button id="schPrint" type="button">Stampa solo le schede</button>
 </section>
+<section class="hide" id="vistaImporta">
+<div class="card">
+  <h2>Liste dell'agenzia</h2>
+  <p class="small">PDF dell'Annesso 4 (DD 303/2014): liste delle merci da imbarcare, in transito, della classe 1. I file sono letti solo su questo dispositivo, non vengono inviati in rete.</p>
+  <button id="imCartella" type="button">Scegli la cartella delle liste</button>
+  <p class="small" id="imCartellaInfo"></p>
+  <div id="imFile"></div>
+  <label for="imPdf">oppure seleziona i PDF</label><input id="imPdf" type="file" accept="application/pdf,.pdf" multiple>
+  <p class="small" id="imMsg"></p>
+</div>
+<div class="card hide" id="imAnteprimaBox">
+  <h2>Anteprima</h2>
+  <div id="imAvvisi"></div>
+  <div id="imAnteprima" class="scroll"></div>
+  <button id="imTrasferisci" type="button">Trasferisci nel carico</button>
+  <p class="small">Il carico attuale viene sostituito. Si attivano “Raggruppa per unità di trasporto” e la nave ro-ro (modificabile). I dati dell'agenzia restano per il certificato.</p>
+</div>
+</section>
+<section class="hide" id="vistaCert">
+<div class="card">
+  <h2>File privati</h2>
+  <p class="small">Testi italiani del Codice (licenza ARS) e modello del certificato (carta intestata e firma): si caricano una volta e restano solo su questo dispositivo.</p>
+  <div id="ceFile"></div>
+  <div class="row"><div><label for="ceTesti">Testi italiani (.json)</label><input id="ceTesti" type="file" accept=".json,application/json"></div><div><label for="ceModello">Modello del certificato (.docx)</label><input id="ceModello" type="file" accept=".docx"></div></div>
+</div>
+<div class="card">
+  <h2>Dati della richiesta</h2>
+  <label for="ceNave">Nave</label><input id="ceNave" type="text">
+  <label for="ceRich">Date delle richieste (gg/mm/aaaa, separate da virgola)</label><input id="ceRich" type="text" placeholder="es. 09/02/2026">
+  <div class="row"><div><label for="ceEta">ETA</label><input id="ceEta" type="text" placeholder="gg/mm/aaaa hh:mm"></div><div><label for="ceEtd">ETD</label><input id="ceEtd" type="text" placeholder="gg/mm/aaaa hh:mm"></div></div>
+  <div class="row"><div><label for="ceScelta">Data d'imbarco nel certificato</label><select id="ceScelta"><option value="etd">ETD</option><option value="eta">ETA</option></select></div><div><label for="ceOggi">Data del certificato</label><input id="ceOggi" type="date"></div></div>
+</div>
+<div class="card">
+  <h2>Righe del certificato</h2>
+  <p class="small">Descrizione italiana modificabile (resta salvata per quella voce); rifiuti e codici CER da completare dopo la verifica di multimodali e certificati.</p>
+  <div id="ceRighe"></div>
+</div>
+<div class="card">
+  <h2>Riepilogo</h2>
+  <div id="ceRiep"></div>
+  <button id="ceStampa" type="button" class="sec">Stampa il riepilogo</button>
+  <button id="ceGenera" type="button">Genera certificato</button>
+  <p class="small" id="ceMsg"></p>
+</div>
+</section>
 </main>
 <div id="report"></div>
 <script>const DATA = {};</script>
@@ -89,5 +134,12 @@
 <script src="js/app.js"></script>
 <script src="js/etichette.js"></script>
 <script src="js/scheda.js"></script>
+<script src="js/lib/jszip.min.js"></script>
+<script src="js/lib/pdf.min.js"></script>
+<script src="js/testi_it.js"></script>
+<script src="js/liste.js"></script>
+<script src="js/cert_dati.js"></script>
+<script src="js/certificato.js"></script>
+<script src="js/cert_ui.js"></script>
 </body>
 </html>

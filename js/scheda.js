@@ -326,10 +326,11 @@ $('schPrint').onclick = async () => {
   stampaReport(V.map((v, k) => `<div class="${k ? 'pagina' : ''}">${carta ? cartaHTML() : ''}${schedaTabellaHTML(v.u, v.i)}${fir}</div>`).join(''));
 };
 // scelta della vista: Segregazione o Schede merci (come nell'app aree di danno)
+const VISTE = { segr: ['mSegr', 'vistaSegr'], schede: ['mSchede', 'vistaSchede'], importa: ['mImporta', 'vistaImporta'], cert: ['mCert', 'vistaCert'] };
 function vista(v) {
-  $('mSegr').classList.toggle('on', v === 'segr'); $('mSchede').classList.toggle('on', v === 'schede');
-  $('vistaSegr').classList.toggle('hide', v !== 'segr'); $('vistaSchede').classList.toggle('hide', v !== 'schede');
+  for (const [k, [m, s]] of Object.entries(VISTE)) { if (!$(m)) continue; $(m).classList.toggle('on', v === k); $(s).classList.toggle('hide', v !== k); }
   if (v === 'schede') mostraSchede();
+  if (typeof vistaAperta === 'function') vistaAperta(v);
   window.scrollTo(0, 0);
 }
 $('mSegr').onclick = () => vista('segr'); $('mSchede').onclick = () => vista('schede');
