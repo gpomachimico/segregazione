@@ -35,6 +35,13 @@ with sync_playwright() as p:
     t = re.sub(r'<[^>]+>', '', x)
     print('segnaposto rimasti', re.findall(r'\{\{[^}]+\}\}', t), '| nome modificato', 'Esplosivo di prova' in t, '| CER', '16.05.04*' in t)
     nm.fill(''); nm.dispatch_event('change'); pg.wait_for_timeout(200)
+    # due mezzi con lo stesso UN e CER diversi (v1.29): righe separate nel certificato
+    pg.evaluate("carico.push(Object.assign(JSON.parse(JSON.stringify(carico.find(x=>x.u==='3082'))),{opz:{sigla:'ZZ999ZZ',unita:'chiusa'}})); mostraCarico()"); pg.click('#mCert'); pg.wait_for_timeout(400)
+    rf = pg.locator('#ceRighe input[data-rif]'); print('caselle rifiuto (una per mezzo)', rf.count())
+    rf.last.check(); rf.last.dispatch_event('change'); pg.wait_for_timeout(300)
+    c2 = pg.locator('#ceRighe input[data-cer]').last; c2.fill('13.02.05*'); c2.dispatch_event('change'); pg.wait_for_timeout(300)
+    print('righe 3082 nel certificato', pg.evaluate("CERT_DATI.prepara({carico,raggr,intest:{},extra:JSON.parse(localStorage.getItem('certExtra')||'{}')},{cgDati,coppiaCarico,ems,siglaNorm},TESTI_IT).dati.merci.filter(m=>m.celle[1][0]==='3082').map(m=>m.celle[0].map(x=>x.t||x).join(' ')).join(' // ')"))
+    pg.click('#mSchede'); pg.wait_for_timeout(300); print('schede in ordine di UN', pg.evaluate("schedeCarico().map(v=>v.u).join(',')"))
     pg.click('#mSegr'); pg.wait_for_timeout(300); print('verifica: righe matrice', pg.locator('table.cgm tr').count() - 1)
     pg.screenshot(path='/tmp/segr.png', full_page=True)
     pg.click('#mCert'); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/cert.png', full_page=True)

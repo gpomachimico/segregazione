@@ -278,11 +278,11 @@ function schedaTabellaHTML(u, iv) {
 let escluse = new Set();
 try { escluse = new Set(JSON.parse(localStorage.getItem('schedeEscluse') || '[]')); } catch (e) { }
 const salvaEscluse = () => { try { localStorage.setItem('schedeEscluse', JSON.stringify([...escluse])); } catch (e) { } };
-function schedeCarico() { // voci DGL del carico, una sola volta per voce, nell'ordine della lista
+function schedeCarico() { // voci DGL del carico, una sola volta per voce, in ordine crescente di numero ONU (richiesta di Luca, 14/12/2026)
   const V = [], visti = new Set();
   carico.forEach((it, j) => { if (it.mhb || !DATA.dgl[it.u]) return; const k = it.u + '-' + (it.i || 0);
     if (visti.has(k)) { V.find(v => v.k === k).n.push(j + 1); return; } visti.add(k); V.push({ k, u: it.u, i: it.i || 0, n: [j + 1] }); });
-  return V;
+  return V.sort((a, b) => a.u.localeCompare(b.u) || a.i - b.i);
 }
 const schedeDaStampare = () => schedeCarico().filter(v => !escluse.has(v.k));
 function contaSchede() { // aggiorna solo il conteggio, senza chiudere le schede aperte

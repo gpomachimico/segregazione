@@ -4,7 +4,7 @@
 // prepara(ingresso, R, T)
 //   ingresso = { carico: [ voci del carico, con ag = dati dell'agenzia e transito ], raggr,
 //                intest: { nave, richieste: ['gg/mm/aaaa', …], eta, etd }, scelta: 'etd' | 'eta', oggi: Date,
-//                extra: { '<chiave riga>': { rifiuto, cer } } }
+//                extra: { '<chiave unità>': { rifiuto, cer } } }   rifiuto e CER per mezzo (v1.29); accettata anche la vecchia chiave per voce
 //   R = funzioni di js/regole.js (cgDati, coppiaCarico, ems, siglaNorm, TERMINE_IT)
 //   T = TESTI_IT (js/testi_it.js), oppure null
 // ritorna { dati (per CERTIFICATO.componi), riepilogo: { segnalazioni, coppie, scelte, daCompletare }, nomeFile }
@@ -18,6 +18,8 @@ const CERT_DATI = (() => {
   const numUn = c => +String(c).replace(/\D/g, '');
   const ordCod = c => [{ SW: 0, H: 1, SG: 2, SGG: 3 }[c.match(/^[A-Z]+/)[0]], numUn(c)];
   const chiaveRiga = it => `${it.u}/${it.i || 0}${it.transito ? '/T' : ''}${it.ag && it.ag.vuoto ? '/V' : ''}`;
+  // rifiuto e CER si indicano per ogni mezzo (stesso UN su mezzi diversi può avere CER diversi: richiesta di Luca, 14/12/2026)
+  const chiaveUnita = it => chiaveRiga(it) + '@' + String((it.opz && it.opz.sigla) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   // descrizione breve (come nei certificati dello Studio, es. “Esolite”, “Motori per razzi”): la parte iniziale in maiuscolo del
   // nome italiano della DGL, con la sola iniziale maiuscola; restano maiuscole le sigle puntate (N.A.S.). Sostituibile voce per voce.
   function breve(nome) {
@@ -50,20 +52,24 @@ const CERT_DATI = (() => {
     const D = voci.map(it => R.cgDati(it));
     const intest = ing.intest || {}, extra = ing.extra || {};
 
-    // ---- tabella merci: una riga per voce (UN + voce DGL), da imbarcare poi in transito, per numero ONU crescente
+    // ---- tabella merci: una riga per voce (UN + voce DGL) e per rifiuto/CER, da imbarcare poi in transito, per numero ONU crescente;
+    // mezzi con lo stesso UN ma CER diversi (o rifiuto e non rifiuto) vanno in righe separate
+    const exU = it => extra[chiaveUnita(it)] || extra[chiaveRiga(it)] || {};
     const righe = new Map();
-    voci.forEach((it, k) => { const c = chiaveRiga(it); if (!righe.has(c)) righe.set(c, { it, d: D[k], unita: [] }); righe.get(c).unita.push({ it, d: D[k] }); });
-    const ordinate = [...righe.entries()].sort(([, a], [, b]) => (!!a.it.transito - !!b.it.transito) || a.it.u.localeCompare(b.it.u) || (a.it.i || 0) - (b.it.i || 0));
+    voci.forEach((it, k) => { const e = exU(it), c = chiaveRiga(it) + (e.rifiuto ? '/R:' + (e.cer || '') : '');
+      if (!righe.has(c)) righe.set(c, { it, d: D[k], ex: e, unita: [] }); righe.get(c).unita.push({ it, d: D[k] }); });
+    const ordinate = [...righe.entries()].sort(([, a], [, b]) => (!!a.it.transito - !!b.it.transito) || a.it.u.localeCompare(b.it.u) || (a.it.i || 0) - (b.it.i || 0)
+      || (!!a.it.ag?.vuoto - !!b.it.ag?.vuoto) || (!!a.ex.rifiuto - !!b.ex.rifiuto) || String(a.ex.cer || '').localeCompare(String(b.ex.cer || '')));
     const merci = [], codici = new Set();
     for (const [chiave, g] of ordinate) {
-      const { it, d } = g, r = d.r, ag = it.ag || {}, ex = extra[chiave] || {}, vuotoNR = !!ag.vuoto;
+      const { it, d } = g, r = d.r, ag = it.ag || {}, ex = g.ex, vuotoNR = !!ag.vuoto;
       const nm = T ? T.nome(it.u, it.i || 0) : { testo: null };
       const desc = nm.testo ? (nm.da === 'modifica' ? nm.testo : breve(nm.testo)) : r['2'];
       if (!nm.testo) S.push(`UN ${it.u}: nome italiano non disponibile (testi italiani non caricati): usato il nome inglese`);
       const c1 = [];
-      if (ex.rifiuto) { c1.push({ t: 'RIFIUTI', b: true }); if (ex.cer) c1.push({ t: 'CER ' + ex.cer, b: true }); else daCompletare.push(`UN ${it.u}: codice CER del rifiuto`); }
+      if (ex.rifiuto) { c1.push({ t: 'RIFIUTI', b: true }); if (ex.cer) c1.push({ t: 'CER ' + ex.cer, b: true }); else daCompletare.push(`UN ${it.u} (${g.unita.map(x => (x.it.opz && x.it.opz.sigla) || '?').join(', ')}): codice CER del rifiuto`); }
       if (vuotoNR) c1.push({ t: 'Vuoto non ripulito', b: true }, { t: 'ex ' + desc, b: true }); else c1.push({ t: desc, b: true });
-      if (!ex.rifiuto && g.unita.some(x => x.it.ag && x.it.ag.rifiuto)) S.push(`UN ${it.u}: la lista dell'agenzia indica “WASTE”: verificare se è un rifiuto (casella “rifiuto” e codice CER)`);
+      for (const x of g.unita) if (!ex.rifiuto && x.it.ag && x.it.ag.rifiuto) S.push(`UN ${it.u} (${(x.it.opz && x.it.opz.sigla) || '?'}): la lista dell'agenzia indica “WASTE”: verificare se è un rifiuto (casella “rifiuto” e codice CER)`);
       for (const { it: x } of g.unita) {
         const a = x.ag || {}, q = [];
         if (a.massa) q.push(`Kg ${numero(a.massa)}`); if (a.volume) q.push(`L ${numero(a.volume)}`); if (a.colli) q.push(`pz ${numero(a.colli)}`);
@@ -176,8 +182,17 @@ const CERT_DATI = (() => {
     };
     const dImF = (dIm || '').replace(/\//g, '-') || 'senza-data';
     const nomeFile = `Attestazione_pericolosita_${String(intest.nave || 'NAVE').trim().replace(/[^\w]+/g, '_')}_${dImF}.docx`;
-    return { dati, riepilogo: { segnalazioni: [...new Set(S)], coppie: [...new Set(coppieR)], scelte: [...new Set(scelte)], daCompletare: [...new Set(daCompletare)] }, nomeFile, gruppi: G.length, chiavi: ordinate.map(([c, g]) => ({ chiave: c, u: g.it.u, i: g.it.i || 0, transito: !!g.it.transito, vuoto: !!(g.it.ag && g.it.ag.vuoto) })) };
+    return { dati, riepilogo: { segnalazioni: [...new Set(S)], coppie: [...new Set(coppieR)], scelte: [...new Set(scelte)], daCompletare: [...new Set(daCompletare)] }, nomeFile, gruppi: G.length, chiavi: vociUI(voci, exU) };
   }
-  return { prepara, stivaggio, chiaveRiga, LITIO, dataIt, breve, siglaRiga };
+  // per l'interfaccia: una scheda per voce, con i mezzi (rifiuto e CER per ciascuno)
+  function vociUI(voci, exU) {
+    const M = new Map();
+    for (const it of voci) { const c = chiaveRiga(it);
+      if (!M.has(c)) M.set(c, { chiave: c, u: it.u, i: it.i || 0, transito: !!it.transito, vuoto: !!(it.ag && it.ag.vuoto), unita: [] });
+      const e = exU(it), a = it.ag || {}, k = chiaveUnita(it), U = M.get(c).unita;
+      if (!U.some(x => x.chiave === k)) U.push({ chiave: k, sigla: (it.opz && it.opz.sigla) || '', massa: numero(a.massa || a.volume), colli: numero(a.colli), rifiuto: !!e.rifiuto, cer: e.cer || '', waste: !!a.rifiuto }); }
+    return [...M.values()].sort((a, b) => (a.transito - b.transito) || a.u.localeCompare(b.u) || a.i - b.i || (a.vuoto - b.vuoto));
+  }
+  return { prepara, stivaggio, chiaveRiga, chiaveUnita, LITIO, dataIt, breve, siglaRiga };
 })();
 if (typeof module !== 'undefined') module.exports = CERT_DATI;

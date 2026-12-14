@@ -149,10 +149,12 @@
     ultimo = prepara();
     const ex = ls('certExtra') || {};
     $('ceRighe').innerHTML = ultimo.chiavi.map(c => {
-      const n = TESTI_IT.nome(c.u, c.i), e = ex[c.chiave] || {}, orig = TESTI_IT.originale(`nome:${c.u}/${c.i}`), vis = n.da === 'modifica' ? n.testo : CERT_DATI.breve(n.testo || '');
+      const n = TESTI_IT.nome(c.u, c.i), orig = TESTI_IT.originale(`nome:${c.u}/${c.i}`), vis = n.da === 'modifica' ? n.testo : CERT_DATI.breve(n.testo || '');
+      // rifiuto e CER per ogni mezzo (v1.29): stesso UN su mezzi diversi può avere CER diversi
+      const un = c.unita.map(m => `<div class="ceU"><span class="small">u.t.m. ${esc(m.sigla || '?')}${m.massa ? ` · Kg ${esc(m.massa)}` : ''}${m.colli ? ` · pz ${esc(m.colli)}` : ''}${m.waste ? ' · <i>WASTE nella lista</i>' : ''}</span>
+        <label class="ck"><input type="checkbox" data-rif="${esc(m.chiave)}"${m.rifiuto ? ' checked' : ''}> rifiuto</label>${m.rifiuto ? `<input type="text" data-cer="${esc(m.chiave)}" value="${esc(m.cer)}" placeholder="codice CER, es. 17.05.03*" style="width:13em">` : ''}</div>`).join('');
       return `<div class="ceR${c.transito ? ' tr' : ''}"><b>UN ${esc(c.u)}</b>${DATA.dgl[c.u].length > 1 ? ` (voce ${c.i + 1})` : ''}${c.transito ? ' – in transito' : ''}${c.vuoto ? ' – vuoto non ripulito' : ''}
-        <input type="text" data-nome="${c.u}/${c.i}" value="${esc(vis)}" placeholder="${esc(DATA.dgl[c.u][c.i]['2'])}">${orig ? `<div class="small">Codice: ${esc(orig)}</div>` : ''}
-        <label class="ck"><input type="checkbox" data-rif="${esc(c.chiave)}"${e.rifiuto ? ' checked' : ''}> rifiuto</label>${e.rifiuto ? `<input type="text" data-cer="${esc(c.chiave)}" value="${esc(e.cer || '')}" placeholder="codice CER, es. 17.05.03*" style="width:14em">` : ''}</div>`;
+        <input type="text" data-nome="${c.u}/${c.i}" value="${esc(vis)}" placeholder="${esc(DATA.dgl[c.u][c.i]['2'])}">${orig ? `<div class="small">Codice: ${esc(orig)}</div>` : ''}${un}</div>`;
     }).join('');
     const r = ultimo.riepilogo;
     $('ceRiep').innerHTML = `<p class="small">File: ${esc(ultimo.nomeFile)}</p>` + lista('Segnalazioni (in giallo nel certificato)', r.segnalazioni, 'gl') + lista('Coppie con condizioni o deroghe', r.coppie) + lista('Scelte', r.scelte) + lista('Da completare a mano', r.daCompletare) + (Object.values(r).every(x => !x.length) ? '<p class="small">Nessuna segnalazione.</p>' : '');

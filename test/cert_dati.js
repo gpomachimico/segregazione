@@ -73,5 +73,14 @@ ok(S4.righe.map(x => x.t.join(' ')).join(' | ') === 'u.t.m. Classe 1 | u.t.m. AB
 ok(S4.col[1].t.join(' ') === 'AB123CD', 'intestazione del mezzo: solo la targa');
 const lv = (a, b) => R.coppiaCarico(R.cgDati({ u: a, i: 0 }), R.cgDati({ u: b, i: 0 })).lev;
 ok(+S4.righe[1].val[2] === Math.max(lv('1203', '1830'), lv('1993', '1830')) || (S4.righe[1].val[2] === '-----' && Math.max(lv('1203', '1830'), lv('1993', '1830')) === 0), 'mezzo: livello più severo fra le merci: ' + S4.righe[1].val[2]);
+// rifiuto e CER per mezzo (v1.29): stesso UN su mezzi diversi con CER diversi = righe separate; stesso CER = una riga
+const m3077 = [it('3077', 'AA111AA', '1000', '1'), it('3077', 'BB222BB', '2000', '1'), it('3077', 'CC333CC', '3000', '1'), it('3077', 'DD444DD', '4000', '1')];
+const K = CD.chiaveUnita;
+const r5 = CD.prepara({ carico: m3077, raggr: true, intest: {}, extra: { [K(m3077[0])]: { rifiuto: true, cer: '19.03.04*' }, [K(m3077[1])]: { rifiuto: true, cer: '16.03.03*' }, [K(m3077[2])]: { rifiuto: true, cer: '19.03.04*' } } }, R, null);
+const rr = r5.dati.merci.map(m => m.celle[0].map(x => x.t || x).join(' | '));
+ok(rr.length === 3, 'UN 3077: 3 righe (non rifiuto, CER 16.03.03*, CER 19.03.04*): ' + rr.join(' // '));
+ok(!/RIFIUTI/.test(rr[0]) && /DD444DD/.test(rr[0]) && /CER 16\.03\.03\*/.test(rr[1]) && /BB222BB/.test(rr[1]) && /CER 19\.03\.04\*/.test(rr[2]) && /AA111AA/.test(rr[2]) && /CC333CC/.test(rr[2]), 'righe per CER: ' + rr.join(' // '));
+ok(r5.chiavi.length === 1 && r5.chiavi[0].unita.length === 4 && r5.chiavi[0].unita[1].cer === '16.03.03*', 'interfaccia: una voce con 4 mezzi, CER per mezzo');
+ok(r5.dati.segregazione.righe.length === 0, 'classe 9: nessuna riga nella tabella di segregazione');
 console.log(bad ? `${bad} errori` : 'cert_dati: nessun errore');
 process.exit(bad ? 1 : 0);
