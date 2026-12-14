@@ -88,7 +88,7 @@
     nave.tipo = 'roro'; $('nvTipo').value = 'roro'; $('nvTipo').dispatchEvent(new Event('change'));
     const I = LISTE.intestazione(liste);
     ls('certIntest', { nave: I.nave, eta: I.eta, etd: I.etd, richieste: I.richieste, id: I.id, liste: liste.map(l => l.file) });
-    ls('certExtra', {}); // rifiuti e CER li indica Luca dopo la verifica (anche se la lista riporta “WASTE”)
+    ls('certEscluse', []); ls('certExtra', {}); // rifiuti e CER li indica Luca dopo la verifica (anche se la lista riporta “WASTE”)
     mostraCarico(); vista('cert');
   };
 
@@ -97,7 +97,7 @@
     if (!confirm('Svuotare liste, carico e dati della richiesta per preparare un nuovo certificato?')) return;
     liste = []; transitoPer = {}; G = []; cartella = null;
     try { await dbSet('cartella', null); } catch (e) { }
-    ['certIntest', 'certExtra'].forEach(k => { try { localStorage.removeItem(k); } catch (e) { } });
+    ['certIntest', 'certExtra', 'certEscluse'].forEach(k => { try { localStorage.removeItem(k); } catch (e) { } });
     $('imPdf').value = ''; $('imFile').innerHTML = ''; $('imAvvisi').innerHTML = ''; $('imAnteprima').innerHTML = '';
     $('imAnteprimaBox').classList.add('hide'); $('imCartellaInfo').textContent = puoCartella ? '' : $('imCartellaInfo').textContent;
     $('ceOggi').value = ''; $('ceMsg').textContent = '';
@@ -140,7 +140,7 @@
   let ultimo = null;
   function prepara() {
     const I = intest(), o = $('ceOggi').value ? new Date($('ceOggi').value + 'T12:00') : new Date();
-    return CERT_DATI.prepara({ carico, raggr, intest: I, scelta: I.scelta, oggi: o, extra: ls('certExtra') || {} }, R, TESTI_IT);
+    return CERT_DATI.prepara({ carico, raggr, intest: I, scelta: I.scelta, oggi: o, extra: ls('certExtra') || {}, escluse: ls('certEscluse') || [] }, R, TESTI_IT);
   }
   const lista = (t, L, cls) => L.length ? `<h3>${t}</h3><ul class="segnalate">${L.map(x => `<li class="${cls || ''}">${esc(x)}</li>`).join('')}</ul>` : '';
   function aggiornaCert() {
@@ -153,7 +153,8 @@
       // rifiuto e CER per ogni mezzo (v1.29): stesso UN su mezzi diversi può avere CER diversi
       const un = c.unita.map(m => `<div class="ceU"><span class="small">u.t.m. ${esc(m.sigla || '?')}${m.massa ? ` · Kg ${esc(m.massa)}` : ''}${m.colli ? ` · pz ${esc(m.colli)}` : ''}${m.waste ? ' · <i>WASTE nella lista</i>' : ''}</span>
         <label class="ck"><input type="checkbox" data-rif="${esc(m.chiave)}"${m.rifiuto ? ' checked' : ''}> rifiuto</label>${m.rifiuto ? `<input type="text" data-cer="${esc(m.chiave)}" value="${esc(m.cer)}" placeholder="codice CER, es. 17.05.03*" style="width:13em">` : ''}</div>`).join('');
-      return `<div class="ceR${c.transito ? ' tr' : ''}"><b>UN ${esc(c.u)}</b>${DATA.dgl[c.u].length > 1 ? ` (voce ${c.i + 1})` : ''}${c.transito ? ' – in transito' : ''}${c.vuoto ? ' – vuoto non ripulito' : ''}
+      if (c.esclusa) return `<div class="ceR esclusa"><label class="ck"><input type="checkbox" data-sel="${esc(c.chiave)}"> <b>UN ${esc(c.u)}</b>${DATA.dgl[c.u].length > 1 ? ` (voce ${c.i + 1})` : ''}${c.transito ? ' – in transito' : ''}${c.vuoto ? ' – vuoto non ripulito' : ''} – esclusa dal certificato</label></div>`;
+      return `<div class="ceR${c.transito ? ' tr' : ''}"><label class="ck"><input type="checkbox" data-sel="${esc(c.chiave)}" checked title="nel certificato"> <b>UN ${esc(c.u)}</b></label>${DATA.dgl[c.u].length > 1 ? ` (voce ${c.i + 1})` : ''}${c.transito ? ' – in transito' : ''}${c.vuoto ? ' – vuoto non ripulito' : ''}
         <input type="text" data-nome="${c.u}/${c.i}" value="${esc(vis)}" placeholder="${esc(DATA.dgl[c.u][c.i]['2'])}">${orig ? `<div class="small">Codice: ${esc(orig)}</div>` : ''}${un}</div>`;
     }).join('');
     const r = ultimo.riepilogo;
@@ -162,6 +163,7 @@
   $('ceRighe').addEventListener('change', e => {
     const t = e.target, ex = ls('certExtra') || {};
     if (t.dataset.nome) { const [u, i] = t.dataset.nome.split('/'); const orig = TESTI_IT.originale(`nome:${u}/${i}`); TESTI_IT.modifica(`nome:${u}/${i}`, t.value.trim() && t.value.trim() !== orig && t.value.trim() !== CERT_DATI.breve(orig || '') ? t.value.trim() : null); }
+    if (t.dataset.sel) { const E = new Set(ls('certEscluse') || []); if (t.checked) E.delete(t.dataset.sel); else E.add(t.dataset.sel); ls('certEscluse', [...E]); }
     if (t.dataset.rif) { ex[t.dataset.rif] = Object.assign(ex[t.dataset.rif] || {}, { rifiuto: t.checked }); ls('certExtra', ex); }
     if (t.dataset.cer) { ex[t.dataset.cer] = Object.assign(ex[t.dataset.cer] || {}, { cer: t.value.trim() }); ls('certExtra', ex); }
     aggiornaCert();

@@ -48,7 +48,12 @@ const CERT_DATI = (() => {
   function prepara(ing, R, T) {
     const S = [], coppieR = [], scelte = [], daCompletare = [];
     const giallo = (t, motivo) => { if (motivo) S.push(motivo); return { t, giallo: !!motivo }; };
-    const voci = (ing.carico || []).filter(it => !it.mhb && DATA.dgl[it.u]);
+    // merci escluse dal certificato con la casella accanto all'UN (richiesta di Luca, 14/12/2026): fuori da tabella merci, legenda e segregazione
+    const esc_ = new Set(ing.escluse || []);
+    const tutte = (ing.carico || []).filter(it => !it.mhb && DATA.dgl[it.u]);
+    const voci = tutte.filter(it => !esc_.has(chiaveRiga(it)));
+    const escluse = [...new Set(tutte.filter(it => esc_.has(chiaveRiga(it))).map(it => 'UN ' + it.u + (it.transito ? ' (in transito)' : '')))];
+    if (escluse.length) scelte.push(`escluse dal certificato: ${escluse.join(', ')}`);
     const D = voci.map(it => R.cgDati(it));
     const intest = ing.intest || {}, extra = ing.extra || {};
 
@@ -182,13 +187,13 @@ const CERT_DATI = (() => {
     };
     const dImF = (dIm || '').replace(/\//g, '-') || 'senza-data';
     const nomeFile = `Attestazione_pericolosita_${String(intest.nave || 'NAVE').trim().replace(/[^\w]+/g, '_')}_${dImF}.docx`;
-    return { dati, riepilogo: { segnalazioni: [...new Set(S)], coppie: [...new Set(coppieR)], scelte: [...new Set(scelte)], daCompletare: [...new Set(daCompletare)] }, nomeFile, gruppi: G.length, chiavi: vociUI(voci, exU) };
+    return { dati, riepilogo: { segnalazioni: [...new Set(S)], coppie: [...new Set(coppieR)], scelte: [...new Set(scelte)], daCompletare: [...new Set(daCompletare)] }, nomeFile, gruppi: G.length, chiavi: vociUI(tutte, exU, esc_) };
   }
   // per l'interfaccia: una scheda per voce, con i mezzi (rifiuto e CER per ciascuno)
-  function vociUI(voci, exU) {
+  function vociUI(voci, exU, esc_ = new Set()) {
     const M = new Map();
     for (const it of voci) { const c = chiaveRiga(it);
-      if (!M.has(c)) M.set(c, { chiave: c, u: it.u, i: it.i || 0, transito: !!it.transito, vuoto: !!(it.ag && it.ag.vuoto), unita: [] });
+      if (!M.has(c)) M.set(c, { chiave: c, u: it.u, i: it.i || 0, transito: !!it.transito, vuoto: !!(it.ag && it.ag.vuoto), esclusa: esc_.has(c), unita: [] });
       const e = exU(it), a = it.ag || {}, k = chiaveUnita(it), U = M.get(c).unita;
       if (!U.some(x => x.chiave === k)) U.push({ chiave: k, sigla: (it.opz && it.opz.sigla) || '', massa: numero(a.massa || a.volume), colli: numero(a.colli), rifiuto: !!e.rifiuto, cer: e.cer || '', waste: !!a.rifiuto }); }
     return [...M.values()].sort((a, b) => (a.transito - b.transito) || a.u.localeCompare(b.u) || a.i - b.i || (a.vuoto - b.vuoto));
