@@ -150,4 +150,4 @@ ul.segn{margin:2px 0 0;padding-left:16px;font-size:12px}
 .ceR label.ck{display:inline-flex;gap:4px;align-items:center;margin:4px 10px 0 0;color:var(--ink);font-size:13px}
 .ceR input[type=checkbox]{width:18px;height:18px}
 .ceU{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:4px 0 0 12px}
-.ceR.esclusa{opacity:.55}
+.ceU.esclusa{opacity:.55}

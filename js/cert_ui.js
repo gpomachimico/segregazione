@@ -151,10 +151,9 @@
     $('ceRighe').innerHTML = ultimo.chiavi.map(c => {
       const n = TESTI_IT.nome(c.u, c.i), orig = TESTI_IT.originale(`nome:${c.u}/${c.i}`), vis = n.da === 'modifica' ? n.testo : CERT_DATI.breve(n.testo || '');
       // rifiuto e CER per ogni mezzo (v1.29): stesso UN su mezzi diversi può avere CER diversi
-      const un = c.unita.map(m => `<div class="ceU"><span class="small">u.t.m. ${esc(m.sigla || '?')}${m.massa ? ` · Kg ${esc(m.massa)}` : ''}${m.colli ? ` · pz ${esc(m.colli)}` : ''}${m.waste ? ' · <i>WASTE nella lista</i>' : ''}</span>
-        <label class="ck"><input type="checkbox" data-rif="${esc(m.chiave)}"${m.rifiuto ? ' checked' : ''}> rifiuto</label>${m.rifiuto ? `<input type="text" data-cer="${esc(m.chiave)}" value="${esc(m.cer)}" placeholder="codice CER, es. 17.05.03*" style="width:13em">` : ''}</div>`).join('');
-      if (c.esclusa) return `<div class="ceR esclusa"><label class="ck"><input type="checkbox" data-sel="${esc(c.chiave)}"> <b>UN ${esc(c.u)}</b>${DATA.dgl[c.u].length > 1 ? ` (voce ${c.i + 1})` : ''}${c.transito ? ' – in transito' : ''}${c.vuoto ? ' – vuoto non ripulito' : ''} – esclusa dal certificato</label></div>`;
-      return `<div class="ceR${c.transito ? ' tr' : ''}"><label class="ck"><input type="checkbox" data-sel="${esc(c.chiave)}" checked title="nel certificato"> <b>UN ${esc(c.u)}</b></label>${DATA.dgl[c.u].length > 1 ? ` (voce ${c.i + 1})` : ''}${c.transito ? ' – in transito' : ''}${c.vuoto ? ' – vuoto non ripulito' : ''}
+      const un = c.unita.map(m => `<div class="ceU${m.escluso ? ' esclusa' : ''}"><label class="ck"><input type="checkbox" data-sel="${esc(m.chiave)}"${m.escluso ? '' : ' checked'} title="mezzo nel certificato"></label><span class="small">u.t.m. ${esc(m.sigla || '?')}${m.massa ? ` · Kg ${esc(m.massa)}` : ''}${m.colli ? ` · pz ${esc(m.colli)}` : ''}${m.waste ? ' · <i>WASTE nella lista</i>' : ''}${m.escluso ? ' · <b>escluso dal certificato</b>' : ''}</span>
+        ${m.escluso ? '' : `<label class="ck"><input type="checkbox" data-rif="${esc(m.chiave)}"${m.rifiuto ? ' checked' : ''}> rifiuto</label>${m.rifiuto ? `<input type="text" data-cer="${esc(m.chiave)}" value="${esc(m.cer)}" placeholder="codice CER, es. 17.05.03*" style="width:13em">` : ''}`}</div>`).join('');
+      return `<div class="ceR${c.transito ? ' tr' : ''}"><b>UN ${esc(c.u)}</b>${DATA.dgl[c.u].length > 1 ? ` (voce ${c.i + 1})` : ''}${c.transito ? ' – in transito' : ''}${c.vuoto ? ' – vuoto non ripulito' : ''}
         <input type="text" data-nome="${c.u}/${c.i}" value="${esc(vis)}" placeholder="${esc(DATA.dgl[c.u][c.i]['2'])}">${orig ? `<div class="small">Codice: ${esc(orig)}</div>` : ''}${un}</div>`;
     }).join('');
     const r = ultimo.riepilogo;

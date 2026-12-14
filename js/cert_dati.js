@@ -48,11 +48,11 @@ const CERT_DATI = (() => {
   function prepara(ing, R, T) {
     const S = [], coppieR = [], scelte = [], daCompletare = [];
     const giallo = (t, motivo) => { if (motivo) S.push(motivo); return { t, giallo: !!motivo }; };
-    // merci escluse dal certificato con la casella accanto all'UN (richiesta di Luca, 14/12/2026): fuori da tabella merci, legenda e segregazione
+    // mezzi esclusi dal certificato con la casella di ogni mezzo (richiesta di Luca, 14/12/2026, v1.31): fuori da tabella merci, legenda e segregazione
     const esc_ = new Set(ing.escluse || []);
     const tutte = (ing.carico || []).filter(it => !it.mhb && DATA.dgl[it.u]);
-    const voci = tutte.filter(it => !esc_.has(chiaveRiga(it)));
-    const escluse = [...new Set(tutte.filter(it => esc_.has(chiaveRiga(it))).map(it => 'UN ' + it.u + (it.transito ? ' (in transito)' : '')))];
+    const voci = tutte.filter(it => !esc_.has(chiaveUnita(it)));
+    const escluse = [...new Set(tutte.filter(it => esc_.has(chiaveUnita(it))).map(it => `UN ${it.u} su ${(it.opz && it.opz.sigla) || '?'}${it.transito ? ' (in transito)' : ''}`))];
     if (escluse.length) scelte.push(`escluse dal certificato: ${escluse.join(', ')}`);
     const D = voci.map(it => R.cgDati(it));
     const intest = ing.intest || {}, extra = ing.extra || {};
@@ -193,9 +193,9 @@ const CERT_DATI = (() => {
   function vociUI(voci, exU, esc_ = new Set()) {
     const M = new Map();
     for (const it of voci) { const c = chiaveRiga(it);
-      if (!M.has(c)) M.set(c, { chiave: c, u: it.u, i: it.i || 0, transito: !!it.transito, vuoto: !!(it.ag && it.ag.vuoto), esclusa: esc_.has(c), unita: [] });
+      if (!M.has(c)) M.set(c, { chiave: c, u: it.u, i: it.i || 0, transito: !!it.transito, vuoto: !!(it.ag && it.ag.vuoto), unita: [] });
       const e = exU(it), a = it.ag || {}, k = chiaveUnita(it), U = M.get(c).unita;
-      if (!U.some(x => x.chiave === k)) U.push({ chiave: k, sigla: (it.opz && it.opz.sigla) || '', massa: numero(a.massa || a.volume), colli: numero(a.colli), rifiuto: !!e.rifiuto, cer: e.cer || '', waste: !!a.rifiuto }); }
+      if (!U.some(x => x.chiave === k)) U.push({ chiave: k, sigla: (it.opz && it.opz.sigla) || '', massa: numero(a.massa || a.volume), colli: numero(a.colli), rifiuto: !!e.rifiuto, cer: e.cer || '', waste: !!a.rifiuto, escluso: esc_.has(k) }); }
     return [...M.values()].sort((a, b) => (a.transito - b.transito) || a.u.localeCompare(b.u) || a.i - b.i || (a.vuoto - b.vuoto));
   }
   return { prepara, stivaggio, chiaveRiga, chiaveUnita, LITIO, dataIt, breve, siglaRiga };

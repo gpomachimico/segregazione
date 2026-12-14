@@ -82,10 +82,12 @@ ok(rr.length === 3, 'UN 3077: 3 righe (non rifiuto, CER 16.03.03*, CER 19.03.04*
 ok(!/RIFIUTI/.test(rr[0]) && /DD444DD/.test(rr[0]) && /CER 16\.03\.03\*/.test(rr[1]) && /BB222BB/.test(rr[1]) && /CER 19\.03\.04\*/.test(rr[2]) && /AA111AA/.test(rr[2]) && /CC333CC/.test(rr[2]), 'righe per CER: ' + rr.join(' // '));
 ok(r5.chiavi.length === 1 && r5.chiavi[0].unita.length === 4 && r5.chiavi[0].unita[1].cer === '16.03.03*', 'interfaccia: una voce con 4 mezzi, CER per mezzo');
 ok(r5.dati.segregazione.righe.length === 0, 'classe 9: nessuna riga nella tabella di segregazione');
-// merce esclusa dal certificato (v1.30): fuori da tabella merci, legenda e segregazione, ma ancora nell'elenco dell'interfaccia
-const r6 = CD.prepara({ carico, raggr: true, intest: { nave: 'GRENDI STAR', richieste: ['03/03/2026'], etd: '05/03/2026' }, extra, escluse: ['3264/0'] }, R, null);
-ok(!r6.dati.merci.some(m => m.celle[1][0] === '3264') && !r6.dati.segregazione.righe.some(x => /UN3264/.test(x.t.join(' '))), 'UN 3264 escluso da tabella merci e segregazione');
-ok(!r6.dati.legenda.some(x => /^SG36/.test(x.t || x)), 'codici solo di UN 3264 tolti dalla legenda');
-ok(r6.chiavi.find(c => c.u === '3264').esclusa && r6.riepilogo.scelte.some(s => /escluse dal certificato: UN 3264/.test(s)), 'esclusione indicata');
+// mezzo escluso dal certificato (v1.31): solo quel mezzo esce; se si escludono tutti i mezzi di un UN, l'UN esce da tabella merci, legenda e segregazione
+const r6 = CD.prepara({ carico, raggr: true, intest: {}, extra, escluse: [CD.chiaveUnita(carico[1])] }, R, null);
+const c26 = r6.dati.merci.find(m => m.celle[1][0] === '2590').celle[0].map(x => x.t || x).join(' ');
+ok(!/AE82360/.test(c26) && /AE82362/.test(c26), 'UN 2590: escluso solo il mezzo AE82360');
+const r7 = CD.prepara({ carico, raggr: true, intest: {}, extra, escluse: [CD.chiaveUnita(carico[7]), CD.chiaveUnita(carico[8])] }, R, null);
+ok(!r7.dati.merci.some(m => m.celle[1][0] === '3264') && !r7.dati.segregazione.righe.some(x => /UN3264/.test(x.t.join(' '))) && !r7.dati.legenda.some(x => /^SG36/.test(x.t || x)), 'UN 3264 con tutti i mezzi esclusi: fuori da tabella merci, segregazione e legenda');
+ok(r7.chiavi.find(c => c.u === '3264').unita.every(m => m.escluso) && r7.riepilogo.scelte.some(s => /escluse dal certificato: UN 3264 su AC28718/.test(s)), 'esclusione indicata per mezzo');
 console.log(bad ? `${bad} errori` : 'cert_dati: nessun errore');
 process.exit(bad ? 1 : 0);
